@@ -1,0 +1,212 @@
+/* Transitions Atlas — vocabulary
+   Everything students pick from lives in this file. Edit freely.
+   EFG names follow the IUCN Global Ecosystem Typology 2.0 (Keith et al. 2020; subset relevant to Europe, names checked against the report);
+   check new entries against https://global-ecosystems.org before adding them. */
+
+const SCENARIO = "SSP3-7.0";
+const PER = ["1981–2010", "2041–2070", "2071–2100"];
+
+/* ---------- kinds of element ---------- */
+const SEMINAR = { title: "Transitions", code: "ETS 4 · 2026/7", authors: "Michael Weinstock · Dorian Prattes" };
+
+/* Every element on the block is the same box; colour and icon say what kind it is. */
+const KINDS = {
+  efg:          { label: "Ecosystems",    one: "Ecosystem functional group", c: "#3b7a47" },
+  species:      { label: "Species",       one: "Species",                    c: "#8a5a2b" },
+  driver:       { label: "Hazards",       one: "Hazard / driver",            c: "#d9583b" },
+  human:        { label: "Human",         one: "Human asset",                c: "#5f6368" },
+  flow:         { label: "Flows",         one: "Resource flow",              c: "#2f7fc1" },
+  intervention: { label: "Interventions", one: "Intervention",               c: "#b5179e" }
+};
+/* Icons are drawn on a 24 × 24 grid: leaf, bird, warning sign, house, water drop, a new piece set into the ground. */
+const ICONS = {
+  efg: `<path d="M5 19C5 10 10 5 19 5c0 9-5 14-14 14Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M5 19l8.500-8.500" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`,
+  species: `<path d="M3.200 19.500 7.600 13.800C9 10.300 12.200 8.700 15.200 9.600c2.900.900 3.700 4.100 2.200 6.700-1.500 2.500-4.900 3.500-8 2.600Z" fill="currentColor"/><circle cx="16.300" cy="7.300" r="3.100" fill="currentColor"/><path d="M19 6.200l3.200 1.300-3.200 1.200Z" fill="currentColor"/>`,
+  driver: `<path d="M12 4l9 15.500H3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4.500" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17" r="1.200" fill="currentColor"/>`,
+  human: `<path d="M4 11.500l8-7 8 7V20H4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 20v-5h4v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>`,
+  flow: `<path d="M12 3.500c-3 4-6 7.300-6 10.800a6 6 0 0 0 12 0c0-3.500-3-6.800-6-10.800Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>`,
+  intervention: `<path d="M12 3.500l8.500 8.500-8.500 8.500L3.500 12Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 8.500v7M8.500 12h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`
+};
+const iconSvg = (k, size) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">${ICONS[k]}</svg>`;
+
+/* The steps of the field report follow the seminar's lectures, one session at a time. */
+const SESSIONS = [
+  { title: "Ecology: systems, relations and change", task: "Place the ecosystems and species of your block and connect what depends on what." },
+  { title: "Climate and the geography of life", task: "Read temperature and rainfall under each ecosystem. Add the climate hazards and what they threaten." },
+  { title: "Metabolism: energy, matter and life", task: "Add the flows of water, energy and matter and connect them to what they supply." },
+  { title: "The metabolism of civilisation", task: "Add settlements, infrastructure and land use, and the pressures they create." },
+  { title: "A changing Earth: climate, migration and novel ecologies", task: "Go through the three periods: what declines, expands, moves or turns into something else?" },
+  { title: "From regeneration to generation", task: "Propose interventions and connect them to what they mitigate or support." },
+  { title: "Architecture for transition", task: "Justify every relation, name your sources and resolve what is still open." }
+];
+
+/* ---------- IUCN Global Ecosystem Typology ---------- */
+const REALMS = {
+  T:   { name: "Terrestrial",                     c: "#4a7a4a" },
+  F:   { name: "Freshwater",                      c: "#2f7fc1" },
+  TF:  { name: "Terrestrial–freshwater",          c: "#3c9a8a" },
+  MT:  { name: "Marine–terrestrial",              c: "#b08d57" },
+  MFT: { name: "Marine–freshwater–terrestrial",   c: "#7d9a55" },
+  FM:  { name: "Freshwater–marine",               c: "#4f9bb5" },
+  M:   { name: "Marine",                          c: "#1f5f8b" },
+  SF:  { name: "Subterranean–freshwater",         c: "#7a6a8a" }
+};
+
+const EFG_BIOMES = [
+  { code: "T2", realm: "T", name: "Temperate-boreal forests and woodlands", groups: [
+    ["T2.1", "Boreal and temperate high montane forests and woodlands"],
+    ["T2.2", "Deciduous temperate forests"],
+    ["T2.3", "Oceanic cool temperate rainforests"],
+    ["T2.4", "Warm temperate laurophyll forests"],
+    ["T2.5", "Temperate pyric humid forests"],
+    ["T2.6", "Temperate pyric sclerophyll forests and woodlands"] ] },
+  { code: "T3", realm: "T", name: "Shrublands and shrubby woodlands", groups: [
+    ["T3.2", "Seasonally dry temperate heaths and shrublands"],
+    ["T3.3", "Cool temperate heathlands"],
+    ["T3.4", "Rocky pavements, lava flows and screes"] ] },
+  { code: "T4", realm: "T", name: "Savannas and grasslands", groups: [
+    ["T4.4", "Temperate woodlands"],
+    ["T4.5", "Temperate subhumid grasslands"] ] },
+  { code: "T5", realm: "T", name: "Deserts and semi-deserts", groups: [
+    ["T5.1", "Semi-desert steppes"] ] },
+  { code: "T6", realm: "T", name: "Polar-alpine", groups: [
+    ["T6.1", "Ice sheets, glaciers and perennial snowfields"],
+    ["T6.2", "Polar alpine rocky outcrops"],
+    ["T6.3", "Polar tundra and deserts"],
+    ["T6.4", "Temperate alpine grasslands and shrublands"] ] },
+  { code: "T7", realm: "T", name: "Intensive land-use systems", groups: [
+    ["T7.1", "Annual croplands"],
+    ["T7.2", "Sown pastures and fields"],
+    ["T7.3", "Plantations"],
+    ["T7.4", "Urban and industrial ecosystems"],
+    ["T7.5", "Derived semi-natural pastures and old fields"] ] },
+  { code: "F1", realm: "F", name: "Rivers and streams", groups: [
+    ["F1.1", "Permanent upland streams"],
+    ["F1.2", "Permanent lowland rivers"],
+    ["F1.3", "Freeze-thaw rivers and streams"],
+    ["F1.4", "Seasonal upland streams"],
+    ["F1.5", "Seasonal lowland rivers"],
+    ["F1.7", "Large lowland rivers"] ] },
+  { code: "F2", realm: "F", name: "Lakes", groups: [
+    ["F2.1", "Large permanent freshwater lakes"],
+    ["F2.2", "Small permanent freshwater lakes"],
+    ["F2.3", "Seasonal freshwater lakes"],
+    ["F2.4", "Freeze-thaw freshwater lakes"] ] },
+  { code: "F3", realm: "F", name: "Artificial fresh waters", groups: [
+    ["F3.1", "Large reservoirs"],
+    ["F3.2", "Constructed lacustrine wetlands"],
+    ["F3.5", "Canals, ditches and drains"] ] },
+  { code: "TF1", realm: "TF", name: "Palustrine wetlands", groups: [
+    ["TF1.2", "Subtropical-temperate forested wetlands"],
+    ["TF1.3", "Permanent marshes"],
+    ["TF1.4", "Seasonal floodplain marshes"],
+    ["TF1.6", "Boreal, temperate and montane peat bogs"],
+    ["TF1.7", "Boreal and temperate fens"] ] },
+  { code: "SF1", realm: "SF", name: "Subterranean freshwaters", groups: [
+    ["SF1.2", "Groundwater ecosystems"] ] },
+  { code: "MT", realm: "MT", name: "Shorelines and supralittoral coasts", groups: [
+    ["MT1.1", "Rocky shorelines"],
+    ["MT1.2", "Muddy shorelines"],
+    ["MT1.3", "Sandy shorelines"],
+    ["MT2.1", "Coastal shrublands and grasslands"],
+    ["MT3.1", "Artificial shorelines"] ] },
+  { code: "MFT1", realm: "MFT", name: "Brackish tidal systems", groups: [
+    ["MFT1.1", "Coastal river deltas"],
+    ["MFT1.3", "Coastal saltmarshes and reedbeds"] ] },
+  { code: "FM1", realm: "FM", name: "Semi-confined transitional waters", groups: [
+    ["FM1.2", "Permanently open riverine estuaries and bays"],
+    ["FM1.3", "Intermittently closed and open lakes and lagoons"] ] },
+  { code: "M1", realm: "M", name: "Marine shelf", groups: [
+    ["M1.1", "Seagrass meadows"],
+    ["M1.2", "Kelp forests"],
+    ["M1.7", "Subtidal sand beds"] ] }
+];
+const EFGS = {};
+for (const b of EFG_BIOMES) for (const g of b.groups) EFGS[g[0]] = { name: g[1], realm: b.realm, biome: b.code };
+
+/* ---------- hazards and drivers, grouped by the five IUCN driver classes ----------
+   regional: true = a climate signal no single intervention can reduce. */
+const DRIVER_CLASSES = [
+  { name: "Ambient environment", items: [
+    { label: "Heat stress", regional: true }, { label: "Shifting seasons", regional: true }, { label: "Late frost", regional: true } ] },
+  { name: "Resources", items: [
+    { label: "Drought", regional: true }, { label: "Low water" }, { label: "Nutrient load" } ] },
+  { name: "Disturbance regimes", items: [
+    { label: "Flood" }, { label: "Wildfire" }, { label: "Storm / windthrow" } ] },
+  { name: "Biotic interactions", items: [
+    { label: "Invasive species" }, { label: "Pests / pathogens" } ] },
+  { name: "Human activity", items: [
+    { label: "Land-use change" }, { label: "Fragmentation" }, { label: "Water abstraction" }, { label: "Pollution" }, { label: "Urban expansion" } ] }
+];
+
+const HUMAN_ASSETS = ["Settlement", "Road / rail", "Farmland", "Water supply", "Industry", "Energy plant", "Quarry / extraction", "Tourism"];
+const FLOWS = ["Water", "Food", "Timber", "Energy", "Material", "People", "Waste / nutrients"];
+const INTERVENTIONS = ["New intervention", "Wildlife corridor", "Retention landscape", "Floodplain reconnection", "Urban shading / greening", "Agroforestry belt", "Settlement retreat"];
+
+/* Shown when GBIF can't be reached. Threat status is left for the student to set. */
+const SAMPLE_SPECIES = [
+  ["Lynx lynx", "Eurasian lynx"], ["Felis silvestris", "European wildcat"], ["Castor fiber", "Eurasian beaver"],
+  ["Ciconia ciconia", "White stork"], ["Fagus sylvatica", "European beech"], ["Quercus petraea", "Sessile oak"],
+  ["Lucanus cervus", "Stag beetle"], ["Bombina variegata", "Yellow-bellied toad"]
+];
+
+/* Groups offered in the GBIF query, with their keys in the GBIF backbone taxonomy
+   (checked against api.gbif.org on 29 Nov 2026; look a key up at gbif.org/species/KEY). */
+const GBIF_GROUPS = [
+  { label: "Mammals", keys: [359] },
+  { label: "Birds", keys: [212] },
+  { label: "Amphibians", keys: [131] },
+  { label: "Reptiles", keys: [11592253, 11418114] },      // Squamata, Testudines
+  { label: "Insects", keys: [216] },
+  { label: "Vascular plants", keys: [7707728] },
+  { label: "Fungi", keys: [5] }
+];
+
+/* ---------- relations ---------- */
+const REL_TYPES = {
+  supports:    { c: "#4b4b4b", label: "supports" },
+  supplies:    { c: "#2f7fc1", label: "supplies" },
+  threatens:   { c: "#d9583b", label: "threatens" },
+  moves:       { c: "#2e8b57", label: "moves to" },
+  transitions: { c: "#6a4fb3", label: "transitions to" },
+  mitigates:   { c: "#b5179e", label: "mitigates" }
+};
+
+/* Evidence status. needsSource: the tool asks where the data comes from. */
+const STATUS = {
+  observed:  { label: "Observed",  dash: "",          needsSource: true,  hint: "Measured or documented today. Say where it is documented." },
+  projected: { label: "Projected", dash: "10 5",      needsSource: true,  hint: "Follows from a climate-model projection. Name the dataset." },
+  inferred:  { label: "Inferred",  dash: "1.5 5",     needsSource: false, hint: "Your own reasoning from the evidence. Explain it." },
+  proposed:  { label: "Proposed",  dash: "12 4 2 4",  needsSource: false, hint: "Part of your intervention. Explain how it would work." }
+};
+
+const STATES = ["present", "absent", "new", "expanding", "declining", "lost"];
+const INTENSITY = ["off", "low", "medium", "high"];
+const LEVELS = ["none", "low", "medium", "high"];
+const LEVEL_COLORS = ["#b9b9b9", "#e6b422", "#ee8a2f", "#d9432b"];
+
+/* ---------- IUCN Red List categories ---------- */
+const RED_LIST = {
+  NE: { name: "Not evaluated",         bg: "#ffffff", fg: "#555555" },
+  DD: { name: "Data deficient",        bg: "#d1d1c6", fg: "#333333" },
+  LC: { name: "Least concern",         bg: "#60c659", fg: "#12350f" },
+  NT: { name: "Near threatened",       bg: "#cce226", fg: "#3a4200" },
+  VU: { name: "Vulnerable",            bg: "#f9e814", fg: "#4a4300" },
+  EN: { name: "Endangered",            bg: "#fc7f3f", fg: "#4a1a00" },
+  CR: { name: "Critically endangered", bg: "#d81e05", fg: "#ffffff" },
+  EW: { name: "Extinct in the wild",   bg: "#542344", fg: "#ffffff" },
+  EX: { name: "Extinct",               bg: "#000000", fg: "#ffffff" }
+};
+const RL_SCOPES = { global: "Global (IUCN Red List)", regional: "Regional or national red list", own: "Own assessment" };
+
+/* ---------- climate check ----------
+   Rough teaching defaults (mean annual temperature in °C, annual precipitation in mm).
+   The IUCN typology publishes no numeric ranges: replace these with sourced values. */
+const CLIMATE_RANGE = {
+  "T2.1": { t: [-2, 8],  p: [600, 2000] },
+  "T2.2": { t: [4, 13],  p: [450, 1500] },
+  "T2.6": { t: [12, 20], p: [300, 900] },
+  "T4.5": { t: [6, 17],  p: [300, 700] }
+};
+/* Streams: below this summer rainfall (mm) permanent flow is in doubt. */
+const SUMMER_WATER = { "F1.1": { min: 170, to: "F1.4" } };

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transitions · ETS 4</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="brand"><h1>Transitions</h1><div class="brand-sub"><span>ETS 4 · 2026/7</span><span>Michael Weinstock · Dorian Prattes</span></div></div>
+    <div class="ctx"><b id="regionName"></b><span id="regionMeta"></span><span class="pill demo hidden" id="demoPill" title="The Pfalz example. What you change here is kept apart from your own region.">Demo</span><span class="pill hidden" id="samplePill" title="The climate values of this block are sample data, not the real datasets.">Sample data</span></div>
+    <div class="time">
+      <button class="btn icon" id="btnPlay" title="Play through the three periods" aria-label="Play through the three periods">▶</button>
+      <div class="seg" id="periods"></div>
+    </div>
+    <div class="file">
+      <button class="btn" id="btnUndo" title="Undo (Ctrl+Z)">Undo</button>
+      <label class="btn" title="Open a saved field report">Open<input type="file" id="fileOpen" accept=".json,application/json" hidden></label>
+      <button class="btn" id="btnSave" title="Save your field report as a file">Save</button>
+      <button class="btn dark" id="btnReport">Field report</button>
+      <details class="menu" id="menu"><summary class="btn icon" aria-label="More">⋯</summary>
+        <div class="menu-list">
+          <button id="mRegions">Change region</button>
+          <button id="mDemo">Open the demo</button>
+          <button id="mNew">New empty report</button>
+          <button id="mCopy">Copy as JSON</button>
+        </div>
+      </details>
+    </div>
+  </header>
+
+  <main>
+    <aside class="left">
+      <div class="seg full" id="leftTabs">
+        <button data-t="lib" class="on">Library</button><button data-t="layers">Layers</button><button data-t="progress">Progress</button>
+      </div>
+      <div id="paneLib">
+        <div class="chips" id="libTabs"></div>
+        <div id="libExtra" class="gbif hidden"></div>
+        <div id="gbifBox" class="gbif hidden"></div>
+        <input class="search" id="q" placeholder="Search" aria-label="Search the library">
+        <div class="lib" id="lib"></div>
+      </div>
+      <div id="paneLayers" class="hidden"><div id="layerList"></div></div>
+      <div id="paneProgress" class="hidden"></div>
+    </aside>
+
+    <section class="stage">
+      <div class="tools" id="tools">
+        <button class="btn icon" id="btnWide" title="Hide the library" aria-label="Hide or show the library"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="2.5" y="3.5" width="15" height="13" rx="3"/><path d="M6.5 7v6" stroke-width="1.9"/></svg></button>
+        <span class="sep"></span>
+        <span class="tl">Isolate</span>
+        <button class="btn" data-trace="down" title="Show only what the selected element affects, step by step">Affects</button>
+        <button class="btn" data-trace="up" title="Show only what the selected element depends on, step by step">Depends on</button>
+        <span class="sep"></span>
+        <button class="btn" id="btnRisk" title="Colour elements by the risk that follows from your network">Risk</button>
+        <div class="kinds" id="kindChips"></div>
+      </div>
+      <div class="canvasWrap">
+        <div class="msg" id="msg" aria-live="polite"></div>
+        <!-- The block and its layers are drawn inside one SVG, so elements, arrows and images always line up. -->
+        <div class="canvas" id="canvas">
+          <svg id="svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Terrain block with your network">
+            <defs id="defs"></defs>
+            <g id="gLayers" pointer-events="none"></g>
+            <g id="gRel"></g><g id="gNode"></g>
+          </svg>
+        </div>
+        <div class="viewctl" id="viewCtl">
+          <span class="vlabel">Elements</span>
+          <div class="seg" id="eSize" title="Size of the element boxes"><button data-es="0.75" title="Small boxes">S</button><button data-es="1" title="Medium boxes">M</button><button data-es="1.25" title="Large boxes">L</button></div>
+          <span class="vlabel">Zoom</span>
+          <div class="seg" title="Scroll or pinch to zoom; drag the background to move"><button id="zOut" title="Zoom out">−</button><button id="zFit" title="Show the whole block">100 %</button><button id="zIn" title="Zoom in">+</button></div>
+        </div>
+        <!-- Exploded view: the same layer images, lifted one above the other. -->
+        <div class="canvas hidden" id="canvasEx">
+          <svg id="svgEx" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Exploded view of the layers">
+            <g id="gExLayers"></g><g id="gExLabels"></g>
+          </svg>
+        </div>
+      </div>
+      <div class="legend" id="legend"></div>
+    </section>
+
+    <aside class="right"><div id="inspector"></div></aside>
+  </main>
+
+  <footer><div class="info" id="info"></div><div class="credit">Scenario SSP3-7.0 (IPCC AR6) · IUCN Global Ecosystem Typology · CHELSA V2.1 · GBIF · <button class="linkbtn" id="btnSources">Data and references</button></div></footer>
+</div>
+
+<!-- Start screen: the tool opens empty. A region is imported from the folder or zip each student receives. -->
+<div id="start" class="start">
+  <div class="start-in">
+    <button class="btn st-close hidden" id="startClose" title="Back to the open region">Close</button>
+    <h1>Transitions</h1>
+    <p class="st-by">ETS 4 · 2026/7 · Michael Weinstock · Dorian Prattes</p>
+    <p class="st-lead" id="startLead">Import your region to begin.</p>
+    <div class="stored" id="hosted"></div>
+    <details class="dropwrap plain" id="dropWrap" open><summary>Import a region folder or .zip instead</summary>
+    <div class="drop" id="drop">
+      <div class="drop-t">Drop your region folder or its .zip here</div>
+      <div class="drop-b">
+        <label class="btn dark">Choose folder<input type="file" id="pickFolder" webkitdirectory multiple hidden></label>
+        <label class="btn">Choose .zip<input type="file" id="pickZip" accept=".zip,application/zip" hidden></label>
+      </div>
+      <div class="drop-n">Name, size and coordinates are read from region.json; the images are recognised by their file names.</div>
+    </div>
+    </details>
+    <div class="st-msg" id="startMsg" aria-live="polite"></div>
+    <div class="stored" id="stored"></div>
+    <div class="st-foot">
+      <button class="linkbtn" id="startDemo">See what the tool can do: open the Pfalz demo</button>
+      <p>Your work is saved automatically in this browser on this computer, and is there again when you come back. Save writes a copy to a file: a backup, or a way to move to another computer.</p>
+      <p class="warn hidden" id="safariNote">Safari deletes a site's data after seven days without a visit. Use Chrome, Edge or Firefox, or press Save after every session.</p>
+    </div>
+  </div>
+</div>
+
+<div id="report" class="report hidden"></div>
+
+<script src="js/library.js"></script>
+<script src="js/core.js"></script>
+<script src="js/store.js"></script>
+<script src="js/view.js"></script>
+<script src="js/panels.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
