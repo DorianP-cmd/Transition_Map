@@ -81,6 +81,10 @@ function undo() {
 function loadReport() {
   let d = null;
   try { d = JSON.parse(localStorage.getItem(storeKey())); } catch (_) {}
+  if (R.demo) {                                  // a new example network replaces the copy an earlier visit left in this browser
+    const v = String(window.ATLAS_DEMO.version || 1);
+    try { if (localStorage.getItem(storeKey() + ":v") !== v) { d = null; localStorage.setItem(storeKey() + ":v", v); } } catch (_) {}
+  }
   S = migrate(d && d.entities ? d : (R.demo ? window.ATLAS_DEMO : null));
   lastJSON = JSON.stringify(S); undoStack.length = 0; lastPush = 0;
 }
