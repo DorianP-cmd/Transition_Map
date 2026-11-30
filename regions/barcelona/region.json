@@ -484,7 +484,7 @@
     107,
     58
    ],
-   "share": 29.3,
+   "share": 26.7,
    "index": 1
   },
   {
@@ -495,7 +495,7 @@
     176,
     165
    ],
-   "share": 0.5,
+   "share": 3.1,
    "index": 2
   },
   {
@@ -601,16 +601,14 @@
  "sources": {
   "terrain_data": "GEDTM30 v1.2 bare-earth terrain model, 30 m (OpenLandMap / OpenGeoHub)",
   "vegetation": "ESA WorldCover 2021, 10 m, resampled to 100 m (forest types are not distinguished)",
-  "hydrology": "Drainage lines modelled from the terrain model (catchments larger than 12 km²). Lakes and sea: land cover.",
+  "hydrology": "Rivers and canals: OpenStreetMap contributors (ODbL). Lakes and sea: land cover. Valley floors: terrain within 1.2 km of a river and less than 3 m above it.",
   "temperature": "CHELSA V2.1 climatologies (Karger et al.), about 1 km. 1981–2010 observed; 2041–2070 and 2071–2100 SSP3-7.0, mean of 5 CMIP6 models (GFDL-ESM4, IPSL-CM6A-LR, MPI-ESM1-2-HR, MRI-ESM2-0, UKESM1-0-LL).",
   "precipitation": "CHELSA V2.1 climatologies (Karger et al.), about 1 km. 1981–2010 observed; 2041–2070 and 2071–2100 SSP3-7.0, mean of 5 CMIP6 models (GFDL-ESM4, IPSL-CM6A-LR, MPI-ESM1-2-HR, MRI-ESM2-0, UKESM1-0-LL).",
   "terrain": "Hill-shaded quick render of GEDTM30 v1.2 bare-earth terrain model, 30 m (OpenLandMap / OpenGeoHub)",
   "readout": "Values under the element: CHELSA V2.1, SSP3-7.0; land cover and elevation from the layers above.",
   "ecosystems": "IUCN Global Ecosystem Typology functional groups, assigned by rule from land cover, mean temperature, valley floors and rivers. A first guess to check against the ground, not a mapped product."
  },
- "warnings": [
-  "Rivers from OpenStreetMap not available, drainage lines are modelled from the terrain instead."
- ],
+ "warnings": [],
  "geometry": {
   "image": [
    2000,
