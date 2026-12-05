@@ -254,8 +254,9 @@ function regionFromRecord(rec) {
 /* ---------- the demo: the Pfalz example, loaded only when asked for, with its own separate report ---------- */
 function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("Could not load " + src)); document.head.appendChild(s); }); }
 async function demoRegion() {
-  if (!window.ATLAS_DEMO_PACKAGE) await loadScript("demo/pfalz/region.js");
-  if (!window.ATLAS_DEMO) await loadScript("demo/pfalz/demo.js");
+  const v = window.ATLAS_V ? "?v=" + window.ATLAS_V : "";
+  if (!window.ATLAS_DEMO_PACKAGE) await loadScript("demo/pfalz/region.js" + v);
+  if (!window.ATLAS_DEMO) await loadScript("demo/pfalz/demo.js" + v);
   const p = window.ATLAS_DEMO_PACKAGE, m = p.meta, L = m.layers || {}, D = m.data || {};
   const file = { base: L.terrain, landscape: L.landscape, context: (m.context || {}).file, grid: (m.grid || {}).file, fade: (m.fade || {}).file, efg: L.ecosystems, v_efg: (D.ecosystems || {}).file, landcover: L.vegetation, hydro: L.hydrology, temp0: (L.temperature || [])[0], temp1: (L.temperature || [])[1], temp2: (L.temperature || [])[2],
                  prec0: (L.precipitation || [])[0], prec1: (L.precipitation || [])[1], prec2: (L.precipitation || [])[2],
@@ -267,6 +268,6 @@ async function demoRegion() {
     [1, 2].forEach(i => { file["temp" + i + at] = (XL.temperature || [])[i]; file["prec" + i + at] = (XL.precipitation || [])[i]; file["precs" + i + at] = (XL.precipitation_summer || [])[i]; });
     file["v_temp" + at] = (XD.temperature || {}).file; file["v_pann" + at] = (XD.rain_year || {}).file; file["v_psum" + at] = (XD.rain_summer || {}).file;
   }
-  const url = slot => { const f = file[slot]; return f ? (p.embedded && p.embedded[f]) || p.dir + f : null; };
+  const url = slot => { const f = file[slot]; return f ? (p.embedded && p.embedded[f]) || p.dir + f + v : null; };
   return makeRegion({ id: m.id, name: m.name, meta: m, size: [m.image.width, m.image.height], url, slots: Object.keys(file).filter(k => file[k]), species: p.species || null, demo: true });
 }
