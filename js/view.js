@@ -414,7 +414,7 @@ const BASE_MODES = [["clay", "Clay"], ["landscape", "Landscape"]];
 const baseModes = () => BASE_MODES.filter(([m]) => m === "clay" || !!R.layers[m]);
 const baseMode = () => LS.base.mode === "landscape" && R.layers.landscape ? "landscape" : "clay";
 const baseHref = () => R.layers.base;
-const baseName = () => baseMode() === "landscape" ? "Landscape" : "Terrain";
+const baseName = () => baseMode() === "landscape" || (exploded && R.layers.landscape) ? "Landscape" : "Terrain";
 const GRID_OPACITY = 0.4;
 /* the colours of the excerpt fade into the white towards its edges; an older package without the fade keeps hard edges */
 const fadeAttr = () => R.layers.fade ? { mask: "url(#colFade)" } : {};
@@ -490,10 +490,10 @@ function buildLayerImages() {
   if (maskSrc) { const m = mk("mask", { id: "surfMask", "mask-type": "alpha", maskUnits: "userSpaceOnUse", x: 0, y: 0, width: W, height: H }, mk("defs", {}, gx)); m.style.maskType = "alpha"; img(m, "", maskSrc); }
   order.forEach(k => {
     const grp = mk("g", { id: "XG_" + k }, gx);
-    /* the bottom sheet: the white base render as a solid block, with its two near walls and its edges drawn as lines
-       (the main view has no block; in the stack the white terrain needs the block to read as an object) */
+    /* the bottom sheet: the land as a solid block, the landscape render (the clay where there is none) with its two near
+       walls and its edges drawn as lines (the main view has no block; in the stack the land needs it to read as an object) */
     if (k === "base") {
-      img(grp, "X_base", baseHref());
+      img(grp, "X_base", R.layers.landscape || baseHref());
       if (R.layers.sides) img(grp, "X_sides", R.layers.sides);
       if (R.blockOutline && R.blockOutline.length) { const go = mk("g", { id: "XO_base" }, grp); R.blockOutline.forEach(pl => mk("polyline", { points: pl.map(p => p.join(",")).join(" "), class: "outline" }, go)); }
       return;
