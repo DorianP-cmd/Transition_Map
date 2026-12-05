@@ -93,6 +93,8 @@ function slotOf0(n) {
     return null;
   }
   if (/context|surround/.test(n)) return "context";
+  if (/(^|[_\- ])grid($|[_\- ])/.test(n)) return "grid";
+  if (/plates|slice|terrace/.test(n)) return "plates";
   if (/landscape|colou?r_?render/.test(n)) return "landscape";
   if (/terrain|relief/.test(n)) return "base";
   let climate = /temp|heat/.test(n) ? "temp" : /precip|(^|[_\- ])rain/.test(n) ? "prec" : null;
@@ -223,8 +225,10 @@ function makeRegion(o) {          // o: { id, name, meta, size, url(slot), slots
     id: o.id, name: o.name, demo: !!o.demo, sample: !!m.sample, student: m.student || "",
     extent: Array.isArray(m.extent_km) ? `${m.extent_km[0]} × ${m.extent_km[1]} km` : "",
     bbox: okBox ? m.bbox.map(Number) : null, size: o.size,
-    layers: Object.assign({ base: u("base"), landscape: u("landscape"), context: u("context"), efg: u("efg"), landcover: u("landcover"), hydro: u("hydro") }, first.layers),
+    layers: Object.assign({ base: u("base"), landscape: u("landscape"), plates: u("plates"), context: u("context"), grid: u("grid"), efg: u("efg"), landcover: u("landcover"), hydro: u("hydro") }, first.layers),
     contextBox: m.context && Array.isArray(m.context.box) && m.context.box.length === 4 ? m.context.box.map(Number) : null,
+    gridBox: m.grid && Array.isArray(m.grid.box) && m.grid.box.length === 4 ? m.grid.box.map(Number) : null,
+    gridKm: m.grid && +m.grid.km || 5, plateStep: +m.plates_step_m || 0,
     outline: Array.isArray(m.outline) ? m.outline.filter(pl => Array.isArray(pl) && pl.length > 1) : null,
     values: Object.assign({ lc: u("v_lc"), efg: u("v_efg") }, first.values),
     scen, scenarioLabels: SCENARIOS.map(x => x.label).filter(l => scen[l]),
@@ -252,7 +256,7 @@ async function demoRegion() {
   if (!window.ATLAS_DEMO_PACKAGE) await loadScript("demo/pfalz/region.js");
   if (!window.ATLAS_DEMO) await loadScript("demo/pfalz/demo.js");
   const p = window.ATLAS_DEMO_PACKAGE, m = p.meta, L = m.layers || {}, D = m.data || {};
-  const file = { base: L.terrain, landscape: L.landscape, context: (m.context || {}).file, efg: L.ecosystems, v_efg: (D.ecosystems || {}).file, landcover: L.vegetation, hydro: L.hydrology, temp0: (L.temperature || [])[0], temp1: (L.temperature || [])[1], temp2: (L.temperature || [])[2],
+  const file = { base: L.terrain, landscape: L.landscape, plates: L.plates, context: (m.context || {}).file, grid: (m.grid || {}).file, efg: L.ecosystems, v_efg: (D.ecosystems || {}).file, landcover: L.vegetation, hydro: L.hydrology, temp0: (L.temperature || [])[0], temp1: (L.temperature || [])[1], temp2: (L.temperature || [])[2],
                  prec0: (L.precipitation || [])[0], prec1: (L.precipitation || [])[1], prec2: (L.precipitation || [])[2],
                  precs0: (L.precipitation_summer || [])[0], precs1: (L.precipitation_summer || [])[1], precs2: (L.precipitation_summer || [])[2],
                  v_temp: (D.temperature || {}).file, v_pann: (D.rain_year || {}).file, v_psum: (D.rain_summer || {}).file, v_lc: (D.landcover || {}).file };

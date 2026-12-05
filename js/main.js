@@ -39,14 +39,26 @@ function animateTo(target, ms, done) {
 }
 function setPeriod(p) { if (p === P && TT === p) return; animateTo(p); }
 function settled() { checkLost(); }
-let playTimer = null;
+let playTimer = null, playing = false;
+const ICON_PLAY = `<svg viewBox="0 0 20 20" width="14" height="14"><path d="M6 4.2v11.6L15.6 10Z" fill="currentColor"/></svg>`;
+const ICON_PAUSE = `<svg viewBox="0 0 20 20" width="14" height="14"><rect x="5" y="4.5" width="3.4" height="11" rx="1" fill="currentColor"/><rect x="11.6" y="4.5" width="3.4" height="11" rx="1" fill="currentColor"/></svg>`;
 function togglePlay(force) {
-  const on = force === undefined ? !playTimer : force;
+  const on = force === undefined ? !playing : !!force;
   clearTimeout(playTimer); playTimer = null;
-  if (on) { const go = () => animateTo((P + 1) % 3, P === 2 ? 700 : 900, () => { if (!checkLost()) playTimer = setTimeout(go, 1300); else togglePlay(false); }); playTimer = setTimeout(go, 10); }
-  $("#btnPlay").innerHTML = on ? `<svg viewBox="0 0 20 20" width="14" height="14"><rect x="5" y="4.5" width="3.4" height="11" rx="1" fill="currentColor"/><rect x="11.6" y="4.5" width="3.4" height="11" rx="1" fill="currentColor"/></svg>`
-                               : `<svg viewBox="0 0 20 20" width="14" height="14"><path d="M6 4.2v11.6L15.6 10Z" fill="currentColor"/></svg>`;
-  $("#btnPlay").classList.toggle("on", on);
+  if (playing && !on) { cancelAnimationFrame(timeAnim); const p = Math.round(TT); if (TT !== p) setTime(p); }
+  playing = on;
+  const b = $("#btnPlay");
+  b.innerHTML = on ? ICON_PAUSE : ICON_PLAY; b.classList.toggle("on", on);
+  b.title = on ? "Pause" : "Play through the periods"; b.setAttribute("aria-label", b.title);
+  if (!on) return;
+  const go = () => {
+    if (!playing) return;
+    animateTo((P + 1) % 3, P === 2 ? 700 : 900, () => {
+      if (!playing) return;
+      if (checkLost()) togglePlay(false); else playTimer = setTimeout(go, 1300);
+    });
+  };
+  playTimer = setTimeout(go, 10);
 }
 function wireSlider() {
   $("#tsLabels").innerHTML = PER.map((p, i) => `<button data-p="${i}" style="left:${i * 50}%" title="Key ${i + 1}">${p}</button>`).join("");
@@ -168,10 +180,10 @@ async function ghostCanvas() {
   if (m) { x.globalCompositeOperation = "destination-in"; x.drawImage(await loadImg(m.getAttribute("href")), 0, 0, W, H); }
   return c;
 }
-async function takeShot() {
-  if (!R) return;
-  status("Making the picture…");
-  const src = exploded ? $("#svgEx") : $("#svg"), box = src.getBoundingClientRect(), scale = 2;
+/* The picture of what is on screen as a canvas: used by the screenshot button and by the printed field report. */
+async function shotCanvas(scale) {
+  scale = scale || 2;
+  const src = exploded ? $("#svgEx") : $("#svg"), box = src.getBoundingClientRect();
   const Wc = Math.round(box.width * scale), Hc = Math.round(box.height * scale);
   const vb = src.viewBox.baseVal, k = Math.min(Wc / vb.width, Hc / vb.height);
   const T = [k, 0, 0, k, (Wc - vb.width * k) / 2 - vb.x * k, (Hc - vb.height * k) / 2 - vb.y * k];
@@ -183,13 +195,26 @@ async function takeShot() {
     for (const im of g.querySelectorAll("image")) if (shown(im, g)) { x.globalAlpha = opOf(im); await paintImage(x, im); }
     put(dst, c, opOf(g), "multiply");
   };
-  try {
+  /* the surroundings and the grid: faded towards the edges of the picture, as on screen */
+  const faded = async (dst, g) => {
+    const [c, x] = sheet();
+    for (const im of g.querySelectorAll("image")) if (shown(im, g)) { x.globalAlpha = opOf(im); await paintImage(x, im); }
+    x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = "destination-in";
+    const fx = Math.min(0.2, 70 * scale / Wc), fy = Math.min(0.2, 60 * scale / Hc);
+    const gx = x.createLinearGradient(0, 0, Wc, 0); [[0, 0], [fx, 1], [1 - fx, 1], [1, 0]].forEach(([o, a]) => gx.addColorStop(o, `rgba(0,0,0,${a})`));
+    x.fillStyle = gx; x.fillRect(0, 0, Wc, Hc);
+    const gy = x.createLinearGradient(0, 0, 0, Hc); [[0, 0], [fy, 1], [1 - fy, 1], [1, 0]].forEach(([o, a]) => gy.addColorStop(o, `rgba(0,0,0,${a})`));
+    x.fillStyle = gy; x.fillRect(0, 0, Wc, Hc);
+    put(dst, c, opOf(g));
+  };
+  {
     const [out, ox] = sheet(); ox.save(); ox.setTransform(1, 0, 0, 1, 0, 0); ox.fillStyle = "#fff"; ox.fillRect(0, 0, Wc, Hc); ox.restore();
     if (!exploded) {
       for (const el of $("#gLayers").children) {
         if (!shown(el, src)) continue;
         if (el.tagName === "image") { ox.globalAlpha = opOf(el); await paintImage(ox, el); ox.globalAlpha = 1; }
         else if (el.classList.contains("surfg")) await surface(ox, el, 0);
+        else if (el.id === "gBack" || el.id === "gGrid") await faded(ox, el);
       }
     } else {
       const ghost = await ghostCanvas();
@@ -221,6 +246,14 @@ async function takeShot() {
     const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(c)], { type: "image/svg+xml" }));
     try { const top = await loadImg(url); ox.save(); ox.setTransform(1, 0, 0, 1, 0, 0); ox.drawImage(top, 0, 0, Wc, Hc); ox.restore(); }
     finally { URL.revokeObjectURL(url); delete imgCache[url]; }
+    return out;
+  }
+}
+async function takeShot() {
+  if (!R) return;
+  status("Making the picture…");
+  try {
+    const out = await shotCanvas(2);
     const blob = await new Promise(res => out.toBlob(res, "image/png"));
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
     a.download = `Transitions_${R.id}_${exploded ? "layers" : PER[P].replace("–", "-")}_${SCN}.png`;
@@ -398,6 +431,9 @@ async function boot() {
   $("#btnSources").onclick = () => { if (R) openSources(); };
   const closeMenu = () => $("#menu").removeAttribute("open");
   $("#mRegions").onclick = () => { closeMenu(); showStart(); };
+  $("#mGuide").onclick = () => { closeMenu(); openGuide(); };
+  $("#startGuide").onclick = () => openGuide();
+  wireGuide();
   $("#mDemo").onclick = () => {
     closeMenu();
     if (!R.demo) return openDemo();
@@ -502,6 +538,7 @@ async function boot() {
 
   /* keyboard */
   addEventListener("keydown", ev => {
+    if (!$("#guide").classList.contains("hidden")) return;
     if (!R || !$("#start").classList.contains("hidden")) { if (ev.key === "Escape" && R) $("#start").classList.add("hidden"); return; }
     const typing = isTyping();
     const mod = ev.ctrlKey || ev.metaKey, k = ev.key.toLowerCase();

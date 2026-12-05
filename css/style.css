@@ -511,3 +511,117 @@ header .menu-list{color:var(--ink)}
 .rtext:empty::before{content:attr(data-ph);color:var(--ink3)}
 .rtext.req:empty::before{color:var(--warn)}
 @media print{.rtext{border:0;padding:0}}
+
+/* =================== version 6 =================== */
+/* ---------- dropdowns: a classic control with its own arrow button and a light shadow ---------- */
+body select:not(#_){
+  --sel-bg:#fff; --sel-face:linear-gradient(#fbfbfa,#e7e7e4); --sel-line:#b7b7b3; --sel-bw:21px;
+  --sel-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='6' viewBox='0 0 9 6'%3E%3Cpath d='M.6.8h7.8L4.5 5.3z' fill='%23222'/%3E%3C/svg%3E");
+  appearance:none;-webkit-appearance:none;-moz-appearance:none;
+  background:var(--sel-arrow) no-repeat right 6px center/9px 6px,
+             linear-gradient(var(--sel-line),var(--sel-line)) no-repeat right var(--sel-bw) top/1px 100%,
+             var(--sel-face) no-repeat right top/var(--sel-bw) 100%, var(--sel-bg);
+  border:1px solid #a6a6a2;border-radius:3px;box-shadow:0 1px 2.5px rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.7);
+  padding:5px calc(var(--sel-bw) + 8px) 5px 8px;line-height:1.3;color:var(--ink);cursor:pointer;font-size:12.5px;max-width:100%;text-overflow:ellipsis}
+body select:not(#_):hover{--sel-face:linear-gradient(#f3f3f1,#dcdcd8);border-color:#7f7f7b}
+body select:not(#_):focus-visible{outline:none;border-color:#4a4a47;box-shadow:0 0 0 2px rgba(0,0,0,.13),0 1px 2.5px rgba(0,0,0,.14)}
+body select:not(#_):active{--sel-face:linear-gradient(#e2e2df,#eeeeec)}
+body select:not(#_):disabled{--sel-bg:#f2f2f0;--sel-face:linear-gradient(#f2f2f0,#f2f2f0);color:#a3a39f;box-shadow:none;cursor:default}
+body select:not(#_) option{color:#111;background:#fff}
+/* in the field report: smaller, so the tables stay readable */
+body select.rsel:not(#_){--sel-bw:17px;padding:2px 23px 2px 6px;font-size:12px;border-radius:3px;max-width:180px;box-shadow:0 1px 1.5px rgba(0,0,0,.12)}
+body select.rsel:not(#_):not(:hover):not(:focus-visible){border-color:#bdbdb9}
+body .st3 select:not(#_){padding:4px calc(var(--sel-bw) + 4px) 4px 5px;font-size:12px}
+body .st3 select.cur:not(#_){border-color:#161616;box-shadow:0 0 0 1px #161616,0 1px 2.5px rgba(0,0,0,.14)}
+/* in the black header */
+header .scen select:not(#_){--sel-bg:#1b1b1b;--sel-face:linear-gradient(#333,#202020);--sel-line:#4d4d4d;
+  --sel-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='6' viewBox='0 0 9 6'%3E%3Cpath d='M.6.8h7.8L4.5 5.3z' fill='%23fff'/%3E%3C/svg%3E");
+  color:#fff;border-color:#5a5a5a;box-shadow:0 1px 3px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.06);width:auto;min-width:118px;font-weight:600}
+header .scen select:not(#_):hover{--sel-face:linear-gradient(#3d3d3d,#2a2a2a);border-color:#777}
+header .scen select:not(#_):focus-visible{box-shadow:0 0 0 2px rgba(255,255,255,.25)}
+
+/* ---------- toolbar: the risk button says what it is ---------- */
+.btn.icon.risk{gap:4px;padding:4px 8px 4px 6px}
+.btn.icon.risk .rlab{font-size:11.5px;color:#8b8b87;font-weight:500;letter-spacing:.01em}
+.btn.icon.risk.on .rlab{color:#c9c9c5}
+
+/* ---------- layers: the grid ---------- */
+.b-grid{color:#1e2e5c}
+
+/* ---------- start screen: the way into the guide ---------- */
+.st-guide{display:grid;grid-template-columns:1fr auto;gap:2px 16px;align-items:center;width:100%;text-align:left;margin:4px 0 22px;padding:14px 18px;
+  border:1px solid var(--line2);border-radius:8px;background:#fafaf8;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.st-guide:hover{background:#f2f2ef;border-color:#c9c9c5}
+.st-guide .sg-t{font-weight:700;font-size:14px}
+.st-guide .sg-b{grid-column:1;color:var(--ink2);font-size:12.5px}
+.st-guide .sg-arrow{grid-column:2;grid-row:1/3;font-size:20px;color:var(--ink2)}
+
+/* ---------- the guide ---------- */
+.guide{position:fixed;inset:0;z-index:80;background:rgba(20,20,20,.45);display:flex;align-items:center;justify-content:center;padding:3vh 3vw}
+.gd-in{background:#fff;border-radius:10px;box-shadow:0 18px 60px rgba(0,0,0,.28);width:min(1180px,100%);max-height:94vh;display:flex;flex-direction:column;overflow:hidden}
+.gd-top{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 0 22px}
+.gd-k{font-size:12px;color:var(--ink3);font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.gd-page{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(260px,1fr);gap:26px;padding:12px 26px 6px;min-height:0;flex:1;overflow:auto;align-items:center}
+.gd-pic{background:#f4f4f2;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.gd-pic img{display:block;width:100%;height:auto;max-height:66vh;object-fit:contain}
+.gd-pic.wide{grid-column:1/-1}
+.gd-page:has(.gd-pic.wide){grid-template-columns:1fr}
+.gd-text h2{font-size:22px;letter-spacing:-.02em;margin:0 0 10px}
+.gd-text p{font-size:14px;line-height:1.55;color:#333;margin:0 0 10px}
+.gd-pic.wide + .gd-text{max-width:820px}
+.gd-nav{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 22px 16px;border-top:1px solid var(--line)}
+.gd-dots{display:flex;gap:7px}
+.gd-dots button{width:8px;height:8px;border-radius:50%;border:0;padding:0;background:#d2d2ce;cursor:pointer}
+.gd-dots button.on{background:#161616;transform:scale(1.15)}
+.gd-nav .btn{min-width:96px;justify-content:center}
+@media (max-width:820px){.gd-page{grid-template-columns:1fr}.gd-text h2{font-size:19px}}
+
+/* ---------- field report: the pictures are made for printing only ---------- */
+.rp-figs{display:none}
+
+/* ---------- printing the field report ---------- */
+@media print{
+  @page{size:A4 landscape;margin:12mm 13mm 14mm}
+  @page{@bottom-right{content:counter(page) " / " counter(pages);font:8pt Inter,Arial,sans-serif;color:#777}}
+  html,body{background:#fff!important;height:auto}
+  .app,.noprint,#intro,#start,#guide,#failed{display:none!important}
+  .report{position:static!important;inset:auto;overflow:visible!important;padding:0!important;background:#fff!important}
+  .rp{max-width:none;font-size:9.5pt;color:#111}
+  .rp-head{border-bottom:1.6pt solid #111;padding-bottom:7pt;margin-bottom:10pt}
+  .rp h1{font-size:19pt;letter-spacing:-.01em}
+  .rp-sub{font-size:9.5pt}
+  .rp h2{font-size:11pt;margin:15pt 0 5pt;padding-bottom:3pt;border-bottom:.6pt solid #bbb;break-after:avoid;page-break-after:avoid}
+  .rp-open{display:none!important}
+  .rp-figs{display:block;break-after:page;page-break-after:always}
+  .rp-figs figure{margin:0 0 8pt;break-inside:avoid}
+  .rp-figs figure + figure{break-before:page;page-break-before:always}
+  .rp-figs img{display:block;width:100%;height:auto;max-height:150mm;object-fit:contain}
+  .rp-figs figure + figure img{max-height:168mm}
+  .rp-figs figcaption{font-size:8.5pt;color:#555;margin-top:4pt;letter-spacing:.01em}
+  .rp table{font-size:8.4pt;border-collapse:collapse}
+  .rp thead{display:table-header-group}
+  .rp tr{break-inside:avoid;page-break-inside:avoid}
+  .rp th{background:#efefed!important;color:#333;padding:3.5pt 6pt;border-bottom:.8pt solid #999;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .rp td{padding:3.5pt 6pt;border-bottom:.4pt solid #d8d8d4}
+  .rp tbody tr:nth-child(even) td{background:#fafaf9!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .rp .lvl,.rp .gdot{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body select:not(#_),body select.rsel:not(#_){background:none!important;border:0!important;box-shadow:none!important;padding:0!important;color:#111;max-width:none}
+  .rtext{border:0!important;background:none!important;padding:0!important;min-height:0}
+  .rtext:empty::before{content:"–";color:#999}
+  .rtext.req:empty::before{content:"missing";color:#b3261e}
+  .rname{border:0;background:none;padding:0;color:#111;text-decoration:none}
+  .rauthor{border:0!important;padding:0!important;font-weight:600}
+  .rauthor:placeholder-shown{display:none}
+}
+@media print{.rp .rstates i{margin:0 5px;color:#888;font-style:normal}}
+/* the guide keeps one size from page to page, so its buttons stay where they are */
+.gd-in{height:min(820px,94vh)}
+.gd-pic.wide img{max-height:calc(min(820px,94vh) - 260px)}
+/* focus rings in the tool's own ink, not browser blue */
+.btn:focus-visible,.seg button:focus-visible,input:focus-visible,textarea:focus-visible,.lg:focus-visible,.chip:focus-visible,.st-guide:focus-visible,.gd-dots button:focus-visible{outline:2px solid #161616;outline-offset:1px}
+header .btn:focus-visible{outline-color:#fff}
+.gd-page:has(.gd-pic.wide){align-content:start;gap:14px}
+.gd-pic.wide{display:flex;justify-content:center;background:#f4f4f2}
+.gd-pic.wide img{width:auto;max-width:100%}
+.gd-pic.wide + .gd-text h2{font-size:20px;margin-bottom:6px}
+.gd-pic.wide + .gd-text p{margin-bottom:6px}

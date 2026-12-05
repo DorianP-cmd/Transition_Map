@@ -35,6 +35,7 @@
       <button class="btn icon dark" id="btnReport" title="Field report" aria-label="Field report"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.2 2.8h6.6l3.4 3.4v10.2a.8.8 0 0 1-.8.8H5.2a.8.8 0 0 1-.8-.8V3.6a.8.8 0 0 1 .8-.8Z"/><path d="M11.6 2.9v3.5h3.5M7.2 10h5.6M7.2 13h5.6"/></svg></button>
       <details class="menu" id="menu"><summary class="btn icon" aria-label="More" title="More"><svg viewBox="0 0 20 20" width="17" height="17"><circle cx="4.5" cy="10" r="1.5" fill="currentColor"/><circle cx="10" cy="10" r="1.5" fill="currentColor"/><circle cx="15.5" cy="10" r="1.5" fill="currentColor"/></svg></summary>
         <div class="menu-list">
+          <button id="mGuide">How it works</button>
           <button id="mRegions">Change region</button>
           <button id="mDemo">Open the demo</button>
           <button id="mNew">New empty report</button>
@@ -65,7 +66,7 @@
         <button class="btn icon" id="btnWide" title="Hide the library" aria-label="Hide or show the library"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="2.5" y="3.5" width="15" height="13" rx="3"/><path d="M6.5 7v6" stroke-width="1.9"/></svg></button>
         <span class="sep"></span>
         <button class="btn" id="btnIso" title="Isolate the cascade around the selected element">Isolate</button>
-        <button class="btn icon risk" id="btnRisk" title="Risk: colour everything by how much is at risk" aria-label="Risk"><svg viewBox="0 0 22 20" width="20" height="18"><rect x="2" y="12" width="4" height="5" rx="1" fill="#e6b422"/><rect x="9" y="8" width="4" height="9" rx="1" fill="#ee8a2f"/><rect x="16" y="3" width="4" height="14" rx="1" fill="#d9432b"/></svg></button>
+        <button class="btn icon risk" id="btnRisk" title="Risk: colour everything by how much is at risk" aria-label="Risk"><svg viewBox="0 0 22 20" width="20" height="18"><rect x="2" y="12" width="4" height="5" rx="1" fill="#e6b422"/><rect x="9" y="8" width="4" height="9" rx="1" fill="#ee8a2f"/><rect x="16" y="3" width="4" height="14" rx="1" fill="#d9432b"/></svg><span class="rlab">Risk</span></button>
         <div class="kinds" id="kindChips"></div>
       </div>
       <div class="canvasWrap">
@@ -110,6 +111,7 @@
     <button class="btn st-close hidden" id="startClose" title="Back to the open region">Close</button>
     <h1>Transitions</h1>
     <p class="st-by">ETS 4 · 2026/7 · Michael Weinstock · Dorian Prattes</p>
+    <button class="st-guide" id="startGuide"><span class="sg-t">New here? See what the tool does</span><span class="sg-b">A short guide: the screen, its panels, and what you can do with it</span><span class="sg-arrow" aria-hidden="true">→</span></button>
     <p class="st-lead" id="startLead">Import your region to begin.</p>
     <div class="stored" id="hosted"></div>
     <details class="dropwrap plain" id="dropWrap" open><summary>Import a region folder or .zip instead</summary>
@@ -132,6 +134,13 @@
 </div>
 
 <div id="report" class="report hidden"></div>
+<div id="guide" class="guide hidden" role="dialog" aria-modal="true" aria-label="How Transitions works">
+  <div class="gd-in">
+    <div class="gd-top"><span class="gd-k" id="gdCount"></span><button class="btn" id="gdClose">Close</button></div>
+    <div class="gd-page" id="gdPage"></div>
+    <div class="gd-nav"><button class="btn" id="gdPrev">Back</button><div class="gd-dots" id="gdDots"></div><button class="btn dark" id="gdNext">Next</button></div>
+  </div>
+</div>
 <div id="failed" class="failed hidden" role="alertdialog" aria-live="assertive"></div>
 
 <script src="js/library.js"></script>
@@ -139,6 +148,7 @@
 <script src="js/store.js"></script>
 <script src="js/view.js"></script>
 <script src="js/panels.js"></script>
+<script src="js/guide.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

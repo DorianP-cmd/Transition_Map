@@ -48,8 +48,10 @@ The repository is `DorianP-cmd/Transition_Map` on GitHub, with this folder as it
 | `js/store.js` | importing a region package, storage in the browser, the demo |
 | `js/view.js` | the block: elements, relations, groups, selecting, layers, exploded view |
 | `js/panels.js` | library, species, layers, progress, inspector, field report, data and references |
+| `js/guide.js` | the guide *How it works* (start screen and the ⋯ menu): its pages and texts |
 | `js/main.js` | start-up, time slider, scenario, screenshot, wiring |
 | `assets/transitions.jpg` | the title page shown while the tool starts |
+| `assets/guide/` | the pictures of the guide (taken from the demo) |
 | `demo/pfalz/` | the demo region and its example report |
 | `regions/` | the regions students choose from, and their list `index.json` |
 
@@ -61,11 +63,14 @@ Region packages are made with the scripts in `../Region generator/`.
 - **Select several:** Shift-click, or draw a box on the background. Drag one of them to move all; `Delete` removes them; **Group** puts them in a named, tinted frame (`Ctrl G`). Drag a group by its name.
 - **Move the view:** Space + drag, or drag with the middle or right mouse button. **Zoom:** scroll or pinch, − / + at the bottom right, keys `+` `-` `0`.
 - **Isolate:** greys out everything that is not part of the cascade around the selected element (what it depends on and what it affects).
-- **Risk** (the three bars) colours what is at risk.
-- **Terrain** (Layers): switch it off to see only the network; *Clay* or *Landscape* where the region has both renders.
+- **Risk** colours what is at risk.
+- **Terrain** (Layers): switch it off to see only the network. *Clay*, *Landscape* or *Plates*, where the region has those renders. Choosing *Landscape* switches off Ecosystems and Vegetation (they would colour over it); they come back with *Clay* or *Plates*.
+- **Surroundings and grid:** around the block the terrain continues as a pale relief, and a navy grid (every 5 km, on the UTM grid) runs over block and surroundings, with the block's edges continued as stronger lines. Both fade out at the edges of the map. The grid has its own switch and opacity in Layers.
 - **Exploded view** (Layers): the layers lifted apart, with the network on top as lines of flow; the vertical slider sets their distance.
 - **Screenshot** (camera icon): the block or the exploded view as a PNG, without any buttons.
 - **Field report:** every element and relation as tables. Dropdowns (states, evidence, relation type, strength, threat status, vulnerability) and texts (reasoning, because, sources, notes) can be changed there directly. The author is typed in at the top; what is still open is listed first.
+  **Print** makes two pictures first (the block with the network in 2071–2100, and the exploded view), then prints on A4 landscape: the pictures, then the tables, with page numbers; the list of what is still open is left out.
+- **How it works:** a short guide with pictures, from the start screen or the ⋯ menu.
 - **Data and references:** bottom right of the legend; every source and note about the data is there.
 - **Elements S / M / L** sets the size of the boxes; it and the spread of the exploded view are remembered in this browser.
 

@@ -247,6 +247,7 @@ const LAYER_META = {
   temp:      { name: "Temperature",   cls: "b-proj", badge: "Projected" },
   prec:      { name: "Precipitation", cls: "b-proj", badge: "Projected" },
   hydro:     { name: "Hydrology",     cls: "b-obs",  badge: "Observed" },
+  grid:      { name: "Grid",          cls: "b-grid", badge: "UTM · 5 km" },
   base:      { name: "Terrain",       cls: "b-obs",  badge: "Base render" },
   network:   { name: "Your network",  cls: "b-inf",  badge: "Your elements and relations" }
 };
@@ -265,14 +266,16 @@ function buildLayers() {
     const both = R.layers.prec.some(Boolean) && R.layers.precs.some(Boolean), now = precNow(), sc = now === "precs" ? R.precsScale : R.precScale;
     return (both ? `<div class="seg mini" id="precSeg"><button data-m="summer" class="${now === "precs" ? "on" : ""}" title="Rain in the warmest three months">Summer</button><button data-m="year" class="${now === "prec" ? "on" : ""}" title="Rain per year">Whole year</button></div>` : "") + (sc ? rampOf(sc) : "");
   };
-  const order = ["efg", "landcover", "temp", "prec", "hydro", "base", "network"];
+  const order = ["efg", "landcover", "temp", "prec", "hydro", "grid", "base", "network"];
+  const modes = baseModes();
+  const baseSeg = () => modes.length > 1 ? `<div class="seg mini" id="baseSeg">${modes.map(([m, l]) => `<button data-m="${m}" class="${baseMode() === m ? "on" : ""}" title="${{ clay: "White clay model", landscape: "The land as it looks from the air; switches off the map layers that colour the block", plates: "The terrain sliced into plates" + (R.plateStep ? " of " + R.plateStep + " m" : "") }[m]}">${l}</button>`).join("")}</div>` : "";
   $("#layerList").innerHTML = `
     <div class="exrow"><span>Exploded view</span><button class="sw ${exploded ? "on" : ""}" id="swEx" aria-label="Exploded view"></button></div>` +
     order.filter(k => hasLayer(k)).map(k => {
       const m = LAYER_META[k], s = LS[k], on = layerOn(k);
       return `<div class="layer ${on ? "" : "is-off"}" data-k="${k}">
         <div class="top"><input type="checkbox" ${s.on ? "checked" : ""} aria-label="Show ${m.name}"><span class="name">${m.name}</span><span class="badge ${m.cls}">${m.badge}</span></div>
-        ${k === "temp" ? rampOf(R.tempScale) : ""}${k === "prec" ? precBox() : ""}${k === "landcover" ? lcLegend() : ""}${k === "efg" ? efgLegend() : ""}${k === "base" && R.layers.landscape ? `<div class="seg mini" id="baseSeg"><button data-m="clay" class="${LS.base.mode !== "landscape" ? "on" : ""}">Clay</button><button data-m="landscape" class="${LS.base.mode === "landscape" ? "on" : ""}">Landscape</button></div>` : ""}
+        ${k === "temp" ? rampOf(R.tempScale) : ""}${k === "prec" ? precBox() : ""}${k === "landcover" ? lcLegend() : ""}${k === "efg" ? efgLegend() : ""}${k === "base" ? baseSeg() : ""}
         <div class="slider"><input type="range" min="0" max="100" value="${Math.round(s.op * 100)}" aria-label="Opacity of ${m.name}"><span>${Math.round(s.op * 100)}%</span></div></div>`;
     }).join("");
   $("#swEx").onclick = () => setExploded(!exploded);
@@ -307,7 +310,7 @@ function readoutBox(e) {
   const row = (lab, arr, f) => arr ? `<div class="rk">${lab}</div>` + arr.map((x, i) => `<div class="rv ${i === P ? "on" : ""}">${f(x)}</div>`).join("") : "";
   const grid = v.t || v.pa ? `<div class="rgrid"><div></div>${PER.map((p, i) => `<div class="rh ${i === P ? "on" : ""}">${p}</div>`).join("")}
       ${row("Temperature", v.t, x => x.toFixed(1) + " °C")}${row("Rainfall", v.pa, x => Math.round(x) + " mm")}</div>` : "";
-  const facts = [v.efg ? `IUCN first guess: <b>${esc(v.efg.code)}</b>` : "", v.lc ? esc(v.lc) : "", v.flood ? "valley floor by water" : "", v.elev != null ? `about ${Math.round(v.elev)}&nbsp;m` : ""].filter(Boolean).join(" · ");
+  const facts = [v.lc ? esc(v.lc) : "", v.flood ? "valley floor by water" : "", v.elev != null ? `about ${Math.round(v.elev)}&nbsp;m` : ""].filter(Boolean).join(" · ");
   return `<div class="box"><div class="t">At this location · ${esc(SCN)}</div>${grid}
     ${facts ? `<div class="small dimtxt" style="margin-top:7px">${facts}</div>` : ""}</div>`;
 }
@@ -528,6 +531,7 @@ function reportHTML() {
       <div class="rp-sub"><input id="rpAuthor" class="rauthor" value="${esc(S.author)}" placeholder="Author" aria-label="Author"><span>${esc(SCN)} · ${PER.join(" · ")} · ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</span></div></div>
       <div class="row noprint"><button class="btn" id="rpPrint">Print</button><button class="btn dark" id="rpClose">Close</button></div></div>
     ${R.sample ? `<p class="note">The climate values of this block are sample data.</p>` : ""}
+    <section class="rp-figs" id="rpFigs"></section>
     <div class="rp-open">
       <div><h2>To resolve · ${need.length}</h2>${need.length ? `<ul class="olist">${need.map(li).join("")}</ul>` : `<p class="empty">Nothing open.</p>`}</div>
       <div><h2>Worth a look · ${hint.length}</h2>${hint.length ? `<ul class="olist">${hint.map(li).join("")}</ul>` : `<p class="empty">Nothing.</p>`}</div>
@@ -555,13 +559,45 @@ function reportHTML() {
       <tr><td><b>Scenario</b></td><td>${esc(SCN)} · ${esc((SCENARIOS.find(x => x.label === SCN) || {}).name || "")}</td></tr></tbody></table>`;
 }
 const selKey = () => sel && (sel.t === "e" || sel.t === "r") ? sel.id : null;
+/* For the printed report: the block with the network in the last period, and the exploded view, as pictures. The view
+   on screen (period, zoom, exploded or not, selection) is put back as it was afterwards. */
+async function reportFigures() {
+  const keep = { TT, Z, VIEW: VIEW ? Object.assign({}, VIEW) : null, ex: exploded, sel, trace };
+  const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const figs = [];
+  togglePlay(false);
+  try {
+    if (exploded) setExploded(false);
+    sel = null; msel.clear(); trace = null;
+    setTime(2); resetView(); render(); inspector(); await frame();
+    figs.push({ src: (await shotCanvas(2)).toDataURL("image/jpeg", 0.9), cap: `The block and the network · ${PER[2]} · ${SCN}` });
+    setExploded(true); await frame();
+    figs.push({ src: (await shotCanvas(2)).toDataURL("image/jpeg", 0.9), cap: `The layers, exploded · ${PER[2]} · ${SCN}` });
+  } finally {
+    if (exploded !== keep.ex) setExploded(keep.ex);
+    setTime(keep.TT); Z = keep.Z; VIEW = keep.VIEW; trace = keep.trace;
+    sel = keep.sel && (keep.sel.t === "m" || keep.sel.t === "g" || (keep.sel.t === "e" ? byId(keep.sel.id) : relById(keep.sel.id))) ? keep.sel : null;
+    render(); inspector(); toolbar();
+  }
+  return figs;
+}
+async function printReport() {
+  const b = $("#rpPrint"); b.disabled = true; b.textContent = "Preparing the pictures…";
+  try {
+    const figs = await reportFigures(), box = $("#rpFigs");
+    box.innerHTML = figs.map(f => `<figure><img src="${f.src}" alt=""><figcaption>${esc(f.cap)}</figcaption></figure>`).join("");
+    await Promise.all([...box.querySelectorAll("img")].map(im => im.decode().catch(() => {})));
+  } catch (_) { /* print without the pictures rather than not at all */ }
+  b.disabled = false; b.textContent = "Print";
+  try { window.print(); } catch (_) {}
+}
 function openReport() {
   const o = $("#report");
   const draw = () => {
     const y = o.scrollTop;
     o.innerHTML = `<div class="rp">${reportHTML()}</div>`; o.classList.remove("hidden"); o.scrollTop = y;
     $("#rpClose").onclick = () => o.classList.add("hidden");
-    $("#rpPrint").onclick = () => { try { window.print(); } catch (_) {} };
+    $("#rpPrint").onclick = printReport;
     $("#rpAuthor").oninput = ev => { S.author = ev.target.value; saveQuiet(); };
     $$("#report .rsel").forEach(s => s.onchange = () => {
       const f = s.dataset.f, i = +s.dataset.i, v = s.value;

@@ -38,6 +38,7 @@ function applyView() {
   VIEW.x = clampN(VIEW.x, f.x, f.x + f.w - w); VIEW.y = clampN(VIEW.y, f.y, f.y + f.h - h); VIEW.w = w; VIEW.h = h;
   svg.setAttribute("viewBox", `${VIEW.x.toFixed(2)} ${VIEW.y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)}`);
   svg.classList.toggle("zoomed", Z > 1.001);
+  updateEdgeFade();
   const zf = $("#zFit"); if (zf) { zf.textContent = Math.round(Z * 100) + " %"; $("#zOut").disabled = Z <= 1.001; $("#zIn").disabled = Z >= ZMAX - 0.001; }
 }
 function zoomTo(z, px, py) {               // (px, py): the point of the picture that stays where it is on screen
@@ -399,21 +400,49 @@ function deleteSelected() {
 /* ---------- layers ---------- */
 const CLIMATE = ["temp", "prec"];                      // layers with one image per period
 const SURFACE = ["efg", "landcover", "temp", "prec"];  // layers that colour the whole terrain: on the flat block one at a time
-const hasLayer = k => k === "network" || k === "base" || (k === "prec" ? R.layers.prec.some(Boolean) || R.layers.precs.some(Boolean) : CLIMATE.includes(k) ? R.layers[k].some(Boolean) : !!R.layers[k]);
+const hasLayer = k => k === "network" || k === "base" || (k === "grid" ? !!(R.layers.grid && R.gridBox) : k === "prec" ? R.layers.prec.some(Boolean) || R.layers.precs.some(Boolean) : CLIMATE.includes(k) ? R.layers[k].some(Boolean) : !!R.layers[k]);
 /* Yearly rain hardly changes under most scenarios in most of Europe; the warmest quarter does. Both are kept, summer shows first. */
 const precNow = () => (precMode === "summer" && R.layers.precs.some(Boolean)) || !R.layers.prec.some(Boolean) ? "precs" : "prec";
 const layerOn = k => hasLayer(k) && (solo ? solo === k : LS[k].on);
 let mapHidden = false;                                 // toolbar: hide every map layer, so only the network is left
 /* Surface layers sit in their own group, which is multiplied onto the terrain as a whole: inside it the periods
    blend normally, so dragging the time slider fades one period into the next without the colours washing out. */
-/* The base: the clay render, or the coloured landscape render where the package has one. Around the block, the surrounding
-   terrain as a light wireframe (layer_context.png), and the block's edges as a fine outline. */
-const baseHref = () => LS.base.mode === "landscape" && R.layers.landscape ? R.layers.landscape : R.layers.base;
-const baseName = () => LS.base.mode === "landscape" && R.layers.landscape ? "Landscape" : "Terrain";
+/* The base: the white clay render, the coloured landscape render or the sliced plates, where the package has them.
+   Around the block, the surrounding terrain as a pale shaded relief without colour (layer_context.png, fixed), the navy
+   coordinate grid over block and surroundings (layer_grid.png), and the block's edges as a fine outline. */
+const BASE_MODES = [["clay", "Clay"], ["landscape", "Landscape"], ["plates", "Plates"]];
+const baseModes = () => BASE_MODES.filter(([m]) => m === "clay" || !!R.layers[m]);
+const baseMode = () => LS.base.mode !== "clay" && R.layers[LS.base.mode] ? LS.base.mode : "clay";
+const baseHref = () => baseMode() === "clay" ? R.layers.base : R.layers[baseMode()];
+const baseName = () => ({ clay: "Terrain", landscape: "Landscape", plates: "Terrain in plates" })[baseMode()];
+let surfBeforeLandscape = null;
 function setBaseMode(m) {
+  const was = baseMode();
   LS.base.mode = m;
+  /* the landscape shows the vegetation itself: the map layers that colour the whole block are switched off over it, and
+     come back when the clay or the plates are chosen again */
+  if (baseMode() === "landscape" && was !== "landscape") {
+    surfBeforeLandscape = SURFACE.filter(k => LS[k].on);
+    ["landcover", "efg"].forEach(k => LS[k].on = false);
+  } else if (baseMode() !== "landscape" && was === "landscape" && surfBeforeLandscape) {
+    if (!SURFACE.some(k => LS[k].on)) surfBeforeLandscape.forEach(k => LS[k].on = true);
+    surfBeforeLandscape = null;
+  }
   ["imgBase", "X_base"].forEach(id => { const el = document.getElementById(id); if (el) el.setAttribute("href", baseHref()); });
-  explodedLabels();
+  applyLayers();
+}
+/* The surroundings and the grid fade out towards the edges of the map area, so they never end in a hard line. */
+function updateEdgeFade() {
+  const m = document.getElementById("edgeFade"); if (!m || !R) return;
+  const box = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+  if (!box.width || !vb || !vb.width) return;
+  const k = Math.min(box.width / vb.width, box.height / vb.height), w = box.width / k, h = box.height / k;
+  const x = vb.x - (w - vb.width) / 2, y = vb.y - (h - vb.height) / 2;
+  const my = document.getElementById("edgeFadeY");
+  for (const el of [m, my, ...m.querySelectorAll("rect"), ...my.querySelectorAll("rect")]) { el.setAttribute("x", x); el.setAttribute("y", y); el.setAttribute("width", w); el.setAttribute("height", h); }
+  const fx = Math.min(0.2, 70 / box.width), fy = Math.min(0.2, 60 / box.height);
+  const st = (id, f) => { const g = document.getElementById(id); if (!g) return; const s = g.querySelectorAll("stop"); s[1].setAttribute("offset", f); s[2].setAttribute("offset", 1 - f); };
+  st("edgeGX", fx); st("edgeGY", fy);
 }
 function buildLayerImages() {
   const [W, H] = R.size;
@@ -421,13 +450,26 @@ function buildLayerImages() {
   const img = (parent, id, href, cls) => href ? mk("image", Object.assign({ id, href, x: 0, y: 0, width: W, height: H, preserveAspectRatio: "none" }, cls ? { class: cls } : {}), parent) : null;
   const surf = (parent, id) => mk("g", { id, class: "surfg" }, parent);
   const g = $("#gLayers"); g.innerHTML = "";
-  if (R.layers.context && R.contextBox) { const [cx, cy, cw, ch] = R.contextBox; mk("image", { id: "imgContext", href: R.layers.context, x: cx, y: cy, width: cw, height: ch, preserveAspectRatio: "none" }, g); }
+  /* the edge fade: two masks, one across and one down, each a white rectangle that turns black at its ends */
+  const defs = mk("defs", {}, g);
+  const grad = (id, x2, y2) => { const gr = mk("linearGradient", { id, x1: 0, y1: 0, x2, y2 }, defs); [[0, 0], [0.06, 1], [0.94, 1], [1, 0]].forEach(([o, a]) => mk("stop", { offset: o, "stop-color": "#fff", "stop-opacity": a }, gr)); };
+  grad("edgeGX", 1, 0); grad("edgeGY", 0, 1);
+  const mY = mk("mask", { id: "edgeFadeY", maskUnits: "userSpaceOnUse" }, defs); mk("rect", { fill: "url(#edgeGY)" }, mY);
+  const mX = mk("mask", { id: "edgeFade", maskUnits: "userSpaceOnUse" }, defs); mk("rect", { fill: "url(#edgeGX)", mask: "url(#edgeFadeY)" }, mX);
+  if (R.layers.context && R.contextBox) {
+    const [cx, cy, cw, ch] = R.contextBox, gb = mk("g", { id: "gBack", mask: "url(#edgeFade)" }, g);
+    mk("image", { id: "imgContext", href: R.layers.context, x: cx, y: cy, width: cw, height: ch, preserveAspectRatio: "none" }, gb);
+  }
   img(g, "imgBase", baseHref());
   img(surf(g, "LG_efg"), "L_efg", R.layers.efg); img(surf(g, "LG_landcover"), "L_landcover", R.layers.landcover);
   const gt = surf(g, "LG_temp"), gp = surf(g, "LG_prec");
   R.layers.temp.forEach((f, i) => img(gt, `L_temp_${i}`, f));
   for (const c of ["prec", "precs"]) R.layers[c].forEach((f, i) => img(gp, `L_${c}_${i}`, f));
   img(g, "L_hydro", R.layers.hydro);
+  if (R.layers.grid && R.gridBox) {
+    const [gx0, gy0, gw, gh] = R.gridBox, gg = mk("g", { id: "gGrid", mask: "url(#edgeFade)" }, g);
+    mk("image", { id: "imgGrid", href: R.layers.grid, x: gx0, y: gy0, width: gw, height: gh, preserveAspectRatio: "none" }, gg);
+  }
   if (R.outline && R.outline.length) { const go = mk("g", { id: "gOutline" }, g); R.outline.forEach(pl => mk("polyline", { points: pl.map(p => p.join(",")).join(" "), class: "outline" }, go)); }
 
   /* Exploded view: the same images, lifted one above the other. Each lifted sheet lies on a pale copy of the terrain surface. */
@@ -449,6 +491,7 @@ function buildLayerImages() {
   mk("g", { id: "gExGuides" }, gx);
   exLayout = { order, n: order.length - 1, gap: 0 };
   layoutExploded();
+  updateEdgeFade();
 }
 let exLayout = { order: ["base"], gap: 0, n: 0 };
 const spreadDefault = n => n > 4 ? 0.4 : n > 3 ? 0.47 : 0.56;
@@ -531,7 +574,8 @@ function applyTime() {
 function applyLayers() {
   const set = (id, k) => { const el = $("#" + id); if (el) el.style.opacity = layerOn(k) ? LS[k].op : 0; };
   const setX = (id, k) => { const el = $("#" + id); if (el) el.style.opacity = layerOn(k) ? Math.min(1, LS[k].op * 1.25) : 0; };
-  set("imgBase", "base"); set("imgContext", "base"); set("gOutline", "base"); set("LG_efg", "efg"); set("LG_landcover", "landcover"); set("LG_temp", "temp"); set("LG_prec", "prec"); set("L_hydro", "hydro");
+  set("imgBase", "base"); set("gOutline", "base"); set("gGrid", "grid");
+  const back = $("#gBack"); if (back) back.style.opacity = layerOn("base") ? 1 : 0; set("LG_efg", "efg"); set("LG_landcover", "landcover"); set("LG_temp", "temp"); set("LG_prec", "prec"); set("L_hydro", "hydro");
   setX("XS_efg", "efg"); setX("XS_landcover", "landcover"); setX("XS_temp", "temp"); setX("XS_prec", "prec"); setX("X_hydro", "hydro");
   $("#gLayers").style.display = mapHidden ? "none" : "";
   applyTime();
