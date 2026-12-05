@@ -414,7 +414,7 @@ const BASE_MODES = [["clay", "Clay"], ["landscape", "Landscape"]];
 const baseModes = () => BASE_MODES.filter(([m]) => m === "clay" || !!R.layers[m]);
 const baseMode = () => LS.base.mode === "landscape" && R.layers.landscape ? "landscape" : "clay";
 const baseHref = () => R.layers.base;
-const baseName = () => baseMode() === "landscape" ? "Landscape" : "Terrain";
+const baseName = () => baseMode() === "landscape" || exploded && R.layers.landscape ? "Landscape" : "Terrain";
 const GRID_OPACITY = 0.4;
 /* the colours of the excerpt fade into the white towards its edges; an older package without the fade keeps hard edges */
 const fadeAttr = () => R.layers.fade ? { mask: "url(#colFade)" } : {};
@@ -490,7 +490,9 @@ function buildLayerImages() {
   if (maskSrc) { const m = mk("mask", { id: "surfMask", "mask-type": "alpha", maskUnits: "userSpaceOnUse", x: 0, y: 0, width: W, height: H }, mk("defs", {}, gx)); m.style.maskType = "alpha"; img(m, "", maskSrc); }
   order.forEach(k => {
     const grp = mk("g", { id: "XG_" + k }, gx);
-    if (k === "base") return img(grp, "X_base", baseHref());
+    /* the bottom sheet carries the land itself: the landscape render where there is one (white clay alone would vanish on
+       the white page now that the excerpt has no sides), otherwise the clay */
+    if (k === "base") return img(grp, "X_base", R.layers.landscape || baseHref());
     const ghost = img(grp, "", R.layers.base, "ghost"); if (maskSrc) ghost.setAttribute("mask", "url(#surfMask)");
     if (k === "hydro") return img(grp, "X_hydro", R.layers.hydro);
     if (k === "network") return mk("g", { id: "XN" }, grp);
