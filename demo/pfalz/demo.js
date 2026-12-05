@@ -1,6 +1,6 @@
 /* Pfalz demo: example report. */
 window.ATLAS_DEMO = {
- "version": 3,
+ "version": 4,
  "author": "",
  "scenario": "SSP3-7.0",
  "custom": {
@@ -21,7 +21,7 @@ window.ATLAS_DEMO = {
    "cls": "Resources",
    "regional": true,
    "x": 250,
-   "y": -10,
+   "y": -12,
    "states": [
     "present",
     "present",
@@ -35,7 +35,7 @@ window.ATLAS_DEMO = {
    "code": "Fagus sylvatica",
    "label": "European beech",
    "x": 800,
-   "y": 30,
+   "y": 36,
    "states": [
     "present",
     "declining",
@@ -56,7 +56,7 @@ window.ATLAS_DEMO = {
    "label": "Deciduous temperate forests",
    "realm": "T",
    "x": 540,
-   "y": 310,
+   "y": 369,
    "states": [
     "present",
     "declining",
@@ -70,7 +70,7 @@ window.ATLAS_DEMO = {
    "kind": "flow",
    "label": "Timber",
    "x": 330,
-   "y": 640,
+   "y": 770,
    "states": [
     "present",
     "present",
@@ -82,7 +82,7 @@ window.ATLAS_DEMO = {
    "kind": "human",
    "label": "Sawmills",
    "x": 760,
-   "y": 760,
+   "y": 915,
    "states": [
     "present",
     "present",
@@ -95,7 +95,7 @@ window.ATLAS_DEMO = {
    "kind": "intervention",
    "label": "Forest conversion",
    "x": 190,
-   "y": 245,
+   "y": 294,
    "states": [
     "absent",
     "new",
