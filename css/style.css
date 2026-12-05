@@ -500,7 +500,7 @@ header .menu-list{color:var(--ink)}
 /* ---------- risk: level bars ---------- */
 .btn.icon.risk{padding:4px 6px}
 .btn.icon.risk.on{background:var(--ink);border-color:var(--ink)}
-#gLayers .outline{fill:none;stroke:#161616;stroke-width:.9px;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+#gLayers .outline,#svgEx .outline{fill:none;stroke:#161616;stroke-width:.9px;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 #svgEx line.guide{stroke:#9b9b97;stroke-opacity:1;stroke-width:.9;stroke-dasharray:4 5}
 
 /* ---------- field report: text written in place ---------- */
