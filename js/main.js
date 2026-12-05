@@ -240,6 +240,7 @@ async function shotCanvas(scale) {
       }
     } else {
       const ghost = await ghostCanvas();
+      const mi = document.querySelector("#surfMask image"), sheetMask = mi ? await loadImg(mi.getAttribute("href")) : null;
       for (const grp of $("#gExLayers").children) {
         if (!/^XG_/.test(grp.id) || !shown(grp, src)) continue;
         const ty = +((grp.getAttribute("transform") || "").match(/translate\(0 (-?[\d.]+)\)/) || [0, 0])[1];
@@ -247,15 +248,29 @@ async function shotCanvas(scale) {
         for (const el of grp.children) {
           if (!shown(el, grp)) continue;
           if (el.tagName === "image" && el.classList.contains("ghost")) x.drawImage(ghost, 0, 0, R.size[0], R.size[1]);
+          else if (el.tagName === "image" && (el.getAttribute("mask") || "").indexOf("surfMask") >= 0 && sheetMask) {
+            /* cut to the excerpt, as on screen (the grid image is larger than the excerpt) */
+            const [c2, x2] = sheet(ty); await paintImage(x2, el);
+            x2.save(); x2.globalCompositeOperation = "destination-in"; x2.drawImage(sheetMask, 0, 0, R.size[0], R.size[1]); x2.restore();
+            put(x, c2, opOf(el));
+          }
           else if (el.tagName === "image") { x.globalAlpha = opOf(el); await paintImage(x, el); x.globalAlpha = 1; }
           else if (el.classList.contains("surfg")) await surface(x, el, ty);
+          else if (el.id === "XO_base") {                       // the edges of the base block belong to its sheet, under the sheets above
+            x.save(); x.strokeStyle = "#161616"; x.lineWidth = 0.9 * scale / k; x.lineJoin = "round";
+            for (const pl of el.querySelectorAll("polyline")) {
+              const pts = pl.getAttribute("points").trim().split(/\s+/).map(p => p.split(",").map(Number));
+              x.beginPath(); pts.forEach(([px, py], i) => i ? x.lineTo(px, py) : x.moveTo(px, py)); x.stroke();
+            }
+            x.restore();
+          }
         }
         put(ox, c, opOf(grp));
       }
     }
     /* the drawing on top: outline, relations, elements, labels; no pictures inside it */
     const c = src.cloneNode(true);
-    c.querySelectorAll("image, mask, .hd, title, animate").forEach(x => x.remove());
+    c.querySelectorAll("image, mask, .hd, title, animate, #XO_base").forEach(x => x.remove());
     c.querySelectorAll("[mask]").forEach(x => x.removeAttribute("mask"));
     c.querySelectorAll("#gOver").forEach(x => x.innerHTML = "");
     const style = document.createElementNS(NS, "style");

@@ -484,7 +484,7 @@ function buildLayerImages() {
   if (R.outline && R.outline.length) { const go = mk("g", { id: "gOutline" }, g); R.outline.forEach(pl => mk("polyline", { points: pl.map(p => p.join(",")).join(" "), class: "outline" }, go)); }
 
   /* Exploded view: the same images, lifted one above the other. Each lifted sheet lies on a pale copy of the terrain surface. */
-  const order = ["base", "hydro", "prec", "temp", "landcover", "efg", "network"].filter(k => k === "base" || hasLayer(k));
+  const order = ["base", "temp", "prec", "landcover", "hydro", "efg", "network"].filter(k => k === "base" || hasLayer(k));
   const gx = $("#gExLayers"); gx.innerHTML = "";
   const maskSrc = R.values.lc || R.values.temp || R.layers.temp.find(Boolean) || R.layers.landcover;
   if (maskSrc) { const m = mk("mask", { id: "surfMask", "mask-type": "alpha", maskUnits: "userSpaceOnUse", x: 0, y: 0, width: W, height: H }, mk("defs", {}, gx)); m.style.maskType = "alpha"; img(m, "", maskSrc); }
@@ -498,9 +498,13 @@ function buildLayerImages() {
       if (R.blockOutline && R.blockOutline.length) { const go = mk("g", { id: "XO_base" }, grp); R.blockOutline.forEach(pl => mk("polyline", { points: pl.map(p => p.join(",")).join(" "), class: "outline" }, go)); }
       return;
     }
-    /* water and network stand on their own: only the rivers and lakes, only the connections, nothing behind them */
-    if (k === "hydro") return img(grp, "X_hydro", R.layers.hydro);
-    if (k === "network") return mk("g", { id: "XN" }, grp);
+    /* water and network lie on a light sheet: the white terrain, faint, and/or the coordinate grid, cut to the excerpt */
+    if (k === "hydro" || k === "network") {
+      const sheetMode = "both";                        // "clay", "grid" or "both" (chosen: both)
+      if (sheetMode !== "grid") { const lb = img(grp, "", R.layers.base, "lightbase"); if (maskSrc) lb.setAttribute("mask", "url(#surfMask)"); }
+      if (sheetMode !== "clay" && R.layers.grid && R.gridBox) { const [gx0, gy0, gw, gh] = R.gridBox; const gi = mk("image", { href: R.layers.grid, x: gx0, y: gy0, width: gw, height: gh, preserveAspectRatio: "none", class: "lightgrid" }, grp); if (maskSrc) gi.setAttribute("mask", "url(#surfMask)"); }
+      return k === "hydro" ? img(grp, "X_hydro", R.layers.hydro) : mk("g", { id: "XN" }, grp);
+    }
     const ghost = img(grp, "", R.layers.base, "ghost"); if (maskSrc) ghost.setAttribute("mask", "url(#surfMask)");
     const sg = surf(grp, "XS_" + k);
     if (k === "temp") R.layers.temp.forEach((f, j) => img(sg, `X_temp_${j}`, f));

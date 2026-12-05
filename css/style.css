@@ -625,3 +625,6 @@ header .btn:focus-visible{outline-color:#fff}
 .gd-pic.wide img{width:auto;max-width:100%}
 .gd-pic.wide + .gd-text h2{font-size:20px;margin-bottom:6px}
 .gd-pic.wide + .gd-text p{margin-bottom:6px}
+/* exploded view: the light sheets under water and network */
+#svgEx image.lightbase{opacity:.55}
+#svgEx image.lightgrid{opacity:.5}
