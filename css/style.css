@@ -501,7 +501,7 @@ header .menu-list{color:var(--ink)}
 .btn.icon.risk{padding:4px 6px}
 .btn.icon.risk.on{background:var(--ink);border-color:var(--ink)}
 #gLayers .outline,#svgEx .outline{fill:none;stroke:#161616;stroke-width:.9px;stroke-linejoin:round;vector-effect:non-scaling-stroke}
-#svgEx line.guide{stroke:#9b9b97;stroke-opacity:1;stroke-width:.9;stroke-dasharray:4 5}
+#svgEx line.guide{stroke:#c4c4c0;stroke-opacity:1;stroke-width:.6;stroke-dasharray:3 5}
 
 /* ---------- field report: text written in place ---------- */
 .rp{max-width:1180px}

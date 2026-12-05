@@ -498,9 +498,10 @@ function buildLayerImages() {
       if (R.blockOutline && R.blockOutline.length) { const go = mk("g", { id: "XO_base" }, grp); R.blockOutline.forEach(pl => mk("polyline", { points: pl.map(p => p.join(",")).join(" "), class: "outline" }, go)); }
       return;
     }
-    const ghost = img(grp, "", R.layers.base, "ghost"); if (maskSrc) ghost.setAttribute("mask", "url(#surfMask)");
+    /* water and network stand on their own: only the rivers and lakes, only the connections, nothing behind them */
     if (k === "hydro") return img(grp, "X_hydro", R.layers.hydro);
     if (k === "network") return mk("g", { id: "XN" }, grp);
+    const ghost = img(grp, "", R.layers.base, "ghost"); if (maskSrc) ghost.setAttribute("mask", "url(#surfMask)");
     const sg = surf(grp, "XS_" + k);
     if (k === "temp") R.layers.temp.forEach((f, j) => img(sg, `X_temp_${j}`, f));
     else if (k === "prec") ["prec", "precs"].forEach(c => R.layers[c].forEach((f, j) => img(sg, `X_${c}_${j}`, f)));

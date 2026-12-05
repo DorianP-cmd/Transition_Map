@@ -248,7 +248,7 @@ const LAYER_META = {
   prec:      { name: "Precipitation", cls: "b-proj", badge: "Projected" },
   hydro:     { name: "Hydrology",     cls: "b-obs",  badge: "Observed" },
   base:      { name: "Terrain",       cls: "b-obs",  badge: "Base render" },
-  network:   { name: "Your network",  cls: "b-inf",  badge: "Your elements and relations" }
+  network:   { name: "Network",       cls: "b-inf",  badge: "Connectivity between elements" }
 };
 function buildLayers() {
   const rampOf = sc => `<div class="ramp" style="background:linear-gradient(90deg,${sc.ramp.map(([t, c]) => `rgb(${c.join(",")}) ${Math.round(t * 100)}%`).join(",")})"></div>

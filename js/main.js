@@ -262,7 +262,7 @@ async function shotCanvas(scale) {
     style.textContent = `${await interCss()}
       text{font-family:Inter,"Helvetica Neue",Arial,sans-serif} .dim{opacity:.1}
       .outline{fill:none;stroke:#161616;stroke-width:${0.9 * scale}px;stroke-linejoin:round;vector-effect:non-scaling-stroke}
-      line.guide{stroke:#9b9b97;stroke-width:${0.9 * scale}px;stroke-dasharray:${4 * scale} ${5 * scale};vector-effect:non-scaling-stroke}`;
+      line.guide{stroke:#c4c4c0;stroke-width:${0.6 * scale}px;stroke-dasharray:${3 * scale} ${5 * scale};vector-effect:non-scaling-stroke}`;
     c.insertBefore(style, c.firstChild);
     c.setAttribute("width", Wc); c.setAttribute("height", Hc); c.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.width} ${vb.height}`);
     const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(c)], { type: "image/svg+xml" }));
