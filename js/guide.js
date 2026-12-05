@@ -12,7 +12,7 @@ const GUIDE = [
     p: ["The time slider blends the climate maps from one period into the next, and the play button runs through all three. Change the IPCC scenario at the top to see a lower or a higher emissions path.",
         "Each element has a state in every period (present, declining, lost, new …) and each relation a strength, so the network itself changes over time."] },
   { img: "assets/guide/05_risk.jpg", wide: true, t: "Read the risk",
-    p: ["The risk view colours every element by how much is at stake: the pressure from the threats on it, times the vulnerability you rate. Isolate follows one cascade through the network and greys out the rest."] },
+    p: ["The risk view colours every element by how much is at stake: the pressure from the threats on it, times the vulnerability you rate. An element also inherits the risk of what it depends on, through “supports” and “supplies”, shown as a dashed ring. Isolate follows one cascade through the network and greys out the rest."] },
   { img: "assets/guide/06_exploded.jpg", wide: true, t: "Take it apart",
     p: ["The exploded view lifts the layers apart: terrain, water, rainfall, temperature, vegetation and ecosystems, with the network on top as lines of flow. The slider on its left sets the distance between them."] },
   { img: "assets/guide/07_report.jpg", wide: true, t: "Write it up",
