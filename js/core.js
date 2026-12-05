@@ -214,6 +214,28 @@ function riskLevel(e, p) {
   const score = pr.net * (e.vuln || 2);
   return { lvl: score <= 0 ? 0 : score <= 2 ? 1 : score <= 5 ? 2 : 3, pr, score };
 }
+/* Inherited risk: what an element depends on passes its risk on. "A supports B" and "A supplies B" mean B depends on A.
+   A strong dependence passes A's risk level on unchanged, a medium one a level lower, a weak one two levels lower, and a
+   lost supplier passes on "high". It carries on down the chain. An element's risk is the higher of its own and the
+   highest it inherits; "from" names the element it comes from. */
+const DEPENDS = ["supports", "supplies"];
+function riskOf(e, p, seen) {
+  const own = riskLevel(e, p), res = { lvl: own.lvl, own, inh: -1, from: null };
+  if (!e || !presentAt(e, p) || e.kind === "driver") return res;
+  seen = seen || new Set();
+  if (seen.has(e.id)) return res;                                   // a loop in the network: stop here
+  seen.add(e.id);
+  for (const r of S.relations) {
+    if (r.to !== e.id || !DEPENDS.includes(r.type) || !relActiveAt(r, p)) continue;
+    const x = byId(r.from);
+    const xl = x.states[p] === "lost" ? 3 : riskOf(x, p, seen).lvl;
+    const passed = xl - (3 - r.int[p]);
+    if (xl >= 1 && passed >= 1 && passed > res.inh) res.inh = passed, res.from = { e: x, r, lvl: xl, lost: x.states[p] === "lost" };
+  }
+  seen.delete(e.id);
+  res.lvl = Math.max(own.lvl, res.inh);
+  return res;
+}
 
 /* ---------- open issues: what the report still owes the reader ---------- */
 function issues() {

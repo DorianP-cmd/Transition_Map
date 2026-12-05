@@ -628,3 +628,4 @@ header .btn:focus-visible{outline-color:#fff}
 /* exploded view: the light sheets under water and network */
 #svgEx image.lightbase{opacity:.55}
 #svgEx image.lightgrid{opacity:.5}
+.rp .via{font-size:11.5px;color:var(--ink3);white-space:nowrap}

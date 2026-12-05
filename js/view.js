@@ -191,9 +191,10 @@ function render() {
     if (!absent && ((ts && !ts.n.has(e.id)) || (filtering && !touched.has(e.id) && !isSel))) g.classList.add("dim");
 
     /* rings: risk level, or the state in this period */
-    const rk = riskView && !absent ? riskLevel(e, P) : null;
+    const rk = riskView && !absent ? riskOf(e, P) : null;
     if (rk) {
-      if (rk.lvl >= 0) mk("rect", { x: x0 - 5, y: y0 - 5, width: w + 10, height: h + 10, rx: rx + 4, fill: "none", stroke: LEVEL_COLORS[rk.lvl], "stroke-width": rk.lvl ? 4 : 2 }, g);
+      /* a dashed ring: the risk is inherited from what the element depends on, not its own */
+      if (rk.lvl >= 0) mk("rect", { x: x0 - 5, y: y0 - 5, width: w + 10, height: h + 10, rx: rx + 4, fill: "none", stroke: LEVEL_COLORS[rk.lvl], "stroke-width": rk.lvl ? 4 : 2, "stroke-dasharray": rk.inh > rk.own.lvl ? "7 4" : "" }, g);
       else if (!isSel && e.kind !== "driver" && e.kind !== "intervention") g.setAttribute("opacity", 0.55);
     } else if (!absent) {
       const ring = { declining: "#e09a2b", expanding: "#2e8b57", new: "#1f5fbf", lost: "#888" }[st];
@@ -641,7 +642,7 @@ function buildLegend() {
   const ev = Object.keys(STATUS).map(k => `<button class="lg ${filt.status === k ? "on" : ""}" data-f="status" data-k="${k}" title="Show only ${STATUS[k].label.toLowerCase()} relations"><svg width="30" height="8"><line x1="1" y1="4" x2="29" y2="4" stroke="#333" stroke-width="2" stroke-linecap="round" stroke-dasharray="${STATUS[k].dash}"/></svg>${STATUS[k].label}</button>`).join("");
   const rl = Object.keys(REL_TYPES).map(k => `<button class="lg ${filt.type === k ? "on" : ""}" data-f="type" data-k="${k}" title="Show only “${REL_TYPES[k].label}”"><svg width="22" height="8"><line x1="1" y1="4" x2="16" y2="4" stroke="${REL_TYPES[k].c}" stroke-width="2"/><path d="M15,0 L22,4 L15,8z" fill="${REL_TYPES[k].c}"/></svg>${REL_TYPES[k].label}</button>`).join("");
   const st = riskView
-    ? LEVELS.map((l, i) => `<span class="lgs"><i style="background:${LEVEL_COLORS[i]}"></i>${l}</span>`).join("")
+    ? LEVELS.map((l, i) => `<span class="lgs"><i style="background:${LEVEL_COLORS[i]}"></i>${l}</span>`).join("") + `<span class="lgs dimtxt">dashed ring = inherited from what it depends on</span>`
     : `<span class="lgs" style="color:#1f5fbf">NEW</span><span class="lgs" style="color:#2e8b57">▲ expanding</span><span class="lgs" style="color:#c47d12">▼ declining</span><span class="lgs">— lost</span><span class="lgs dimtxt">thicker arrow = stronger relation</span>`;
   $("#legend").innerHTML = row("Evidence", ev) + row("Relation", rl) + row(riskView ? "Risk" : "State", st);
   $$("#legend .lg").forEach(b => b.onclick = () => { const f = b.dataset.f, k = b.dataset.k; filt[f] = filt[f] === k ? null : k; buildLegend(); render(); });
@@ -660,5 +661,5 @@ function status(msg) {
   const box = $("#msg");
   box.textContent = flash || (linking ? "Drop it on the element it points to"
     : connect ? (connectFrom ? "Now click the element it points to" : "Click the element the relation starts from")
-    : riskView ? "Risk = pressure from threats × the vulnerability you rate" : "");
+    : riskView ? "Risk = threats × the vulnerability you rate, or inherited from what an element depends on" : "");
 }

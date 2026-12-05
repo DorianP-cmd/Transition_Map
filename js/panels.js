@@ -348,17 +348,20 @@ function climateBox(e) {
    It is not typed in: it follows from the "threatens" and "mitigates" arrows and the vulnerability rated here. */
 const AT_RISK = ["efg", "species", "human", "flow"];
 function riskBox(e) {
-  const rk = [0, 1, 2].map(p => riskLevel(e, p)), any = rk.some(r => r.lvl >= 0);
+  if (e.kind === "driver") return "";
+  const rk = [0, 1, 2].map(p => riskOf(e, p)), any = rk.some(r => r.lvl >= 0);
   if (!any && !AT_RISK.includes(e.kind)) return "";
-  const r = rk[P], pr = r.pr;
-  const now = !any ? `No hazard threatens this yet. Drag a “threatens” arrow from a hazard to it.`
-    : r.lvl < 0 ? `Nothing threatens it in ${PER[P]}.`
-    : `${PER[P]}: threats ${pr.threat}${pr.relief ? " − mitigation " + pr.relief : ""}, × vulnerability ${e.vuln || 2} = ${r.score} → <b>${LEVELS[r.lvl]}</b>`;
+  const r = rk[P], own = r.own, pr = own.pr;
+  const ownTxt = own.lvl < 0 ? `Nothing threatens it directly in ${PER[P]}.`
+    : `Own: threats ${pr.threat}${pr.relief ? " − mitigation " + pr.relief : ""}, × vulnerability ${e.vuln || 2} = ${own.score} → <b>${LEVELS[own.lvl]}</b>.`;
+  const f = r.from, inhTxt = !f ? "" : ` Inherited: <b>${LEVELS[r.inh]}</b> from ${esc(nameOf(f.e))}, which it depends on (${REL_TYPES[f.r.type].label}, ${INTENSITY[f.r.int[P]]})${f.lost ? ", lost in this period" : ", at " + LEVELS[f.lvl]}.`;
+  const now = !any ? `No hazard threatens this yet, and nothing it depends on is at risk. Drag a “threatens” arrow from a hazard to it.`
+    : `${PER[P]}: ${ownTxt}${inhTxt}${f && own.lvl >= 0 ? ` The higher counts: <b>${LEVELS[r.lvl]}</b>.` : ""}`;
   return `<div class="box"><div class="t">Risk</div>
     <div class="tv">${rk.map((x, i) => `<div class="${i === P ? "on" : ""}"><div class="lv" style="background:${x.lvl < 0 ? "transparent" : LEVEL_COLORS[x.lvl]};color:${x.lvl > 1 ? "#fff" : "#222"}">${x.lvl < 0 ? "–" : LEVELS[x.lvl]}</div><div class="p">${PER[i]}</div></div>`).join("")}</div>
     <div class="vrow"><label for="iVuln">How vulnerable is it?</label><select id="iVuln">${[1, 2, 3].map(v => `<option value="${v}" ${e.vuln === v ? "selected" : ""}>${LEVELS[v]}</option>`).join("")}</select></div>
     <div class="small" style="margin-top:7px">${now}</div>
-    <div class="src">Risk = strength of the threats × vulnerability, lowered by mitigation. 1–2 low · 3–5 medium · 6 or more high.</div></div>`;
+    <div class="src">Risk = strength of the threats × vulnerability, lowered by mitigation (1–2 low · 3–5 medium · 6 or more high), or inherited through “supports” and “supplies”: a strong dependence passes the risk on unchanged, a medium one a level lower, a weak one two levels lower, a lost supplier passes on high.</div></div>`;
 }
 function transitionTo(e, code, k) {
   const g = EFGS[code] || { name: code, realm: e.realm };
@@ -548,8 +551,8 @@ function reportHTML() {
       ["Strength", r => `<span class="rstates">${[0, 1, 2].map(i => `<select class="rsel" data-r="${r.id}" data-f="int" data-i="${i}" title="${PER[i]}">${opt(INTENSITY, r.int[i], (x, k) => k)}</select>`).join("<i>→</i>")}</span>`],
       ["Because", r => ed(r, "because", "missing", true)], ["Source", r => ed(r, "src", STATUS[r.status].needsSource ? "missing" : "–", STATUS[r.status].needsSource)],
       ["", r => `<button class="rdel noprint" data-del="${r.id}" title="Delete this relation">×</button>`]])}
-    <h2>Risk by period</h2>${rows(S.entities.filter(e => [0, 1, 2].some(p => riskLevel(e, p).lvl >= 0)), [["Element", name],
-      ["Vulnerability", e => `<select class="rsel" data-e="${e.id}" data-f="vuln">${opt([1, 2, 3].map(v => [v, LEVELS[v]]), e.vuln, x => x[0])}</select>`]].concat(PER.map((p, i) => [p, e => { const l = riskLevel(e, i).lvl; return l < 0 ? "–" : `<span class="lvl" style="background:${LEVEL_COLORS[l]};color:${l > 1 ? "#fff" : "#222"}">${LEVELS[l]}</span>`; }])))}
+    <h2>Risk by period</h2>${rows(S.entities.filter(e => e.kind !== "driver" && [0, 1, 2].some(p => riskOf(e, p).lvl >= 0)), [["Element", name],
+      ["Vulnerability", e => `<select class="rsel" data-e="${e.id}" data-f="vuln">${opt([1, 2, 3].map(v => [v, LEVELS[v]]), e.vuln, x => x[0])}</select>`]].concat(PER.map((p, i) => [p, e => { const k = riskOf(e, i), l = k.lvl; return l < 0 ? "–" : `<span class="lvl" style="background:${LEVEL_COLORS[l]};color:${l > 1 ? "#fff" : "#222"}">${LEVELS[l]}</span>${k.inh > k.own.lvl ? `<span class="via"> via ${esc(nameOf(k.from.e))}</span>` : ""}`; }])))}
     <h2>This block</h2><table class="stack"><tbody>
       <tr><td><b>Region</b></td><td>${esc(R.name)}${R.extent ? " · " + R.extent : ""}</td></tr>
       <tr><td><b>Coordinates</b></td><td>${bb ? `${bb[0].toFixed(3)}–${bb[1].toFixed(3)}° N, ${bb[2].toFixed(3)}–${bb[3].toFixed(3)}° E` : "–"} <span class="dimtxt">· the area GBIF searches for species</span></td></tr>
