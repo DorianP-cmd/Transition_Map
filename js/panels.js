@@ -247,7 +247,6 @@ const LAYER_META = {
   temp:      { name: "Temperature",   cls: "b-proj", badge: "Projected" },
   prec:      { name: "Precipitation", cls: "b-proj", badge: "Projected" },
   hydro:     { name: "Hydrology",     cls: "b-obs",  badge: "Observed" },
-  grid:      { name: "Grid",          cls: "b-grid", badge: "UTM · 5 km" },
   base:      { name: "Terrain",       cls: "b-obs",  badge: "Base render" },
   network:   { name: "Your network",  cls: "b-inf",  badge: "Your elements and relations" }
 };
@@ -266,9 +265,9 @@ function buildLayers() {
     const both = R.layers.prec.some(Boolean) && R.layers.precs.some(Boolean), now = precNow(), sc = now === "precs" ? R.precsScale : R.precScale;
     return (both ? `<div class="seg mini" id="precSeg"><button data-m="summer" class="${now === "precs" ? "on" : ""}" title="Rain in the warmest three months">Summer</button><button data-m="year" class="${now === "prec" ? "on" : ""}" title="Rain per year">Whole year</button></div>` : "") + (sc ? rampOf(sc) : "");
   };
-  const order = ["efg", "landcover", "temp", "prec", "hydro", "grid", "base", "network"];
+  const order = ["efg", "landcover", "temp", "prec", "hydro", "base", "network"];
   const modes = baseModes();
-  const baseSeg = () => modes.length > 1 ? `<div class="seg mini" id="baseSeg">${modes.map(([m, l]) => `<button data-m="${m}" class="${baseMode() === m ? "on" : ""}" title="${{ clay: "White clay model", landscape: "The land as it looks from the air; switches off the map layers that colour the block", plates: "The terrain sliced into plates" + (R.plateStep ? " of " + R.plateStep + " m" : "") }[m]}">${l}</button>`).join("")}</div>` : "";
+  const baseSeg = () => modes.length > 1 ? `<div class="seg mini" id="baseSeg">${modes.map(([m, l]) => `<button data-m="${m}" class="${baseMode() === m ? "on" : ""}" title="${{ clay: "White clay model", landscape: "The land as it looks from the air; switches off the map layers that colour the block" }[m]}">${l}</button>`).join("")}</div>` : "";
   $("#layerList").innerHTML = `
     <div class="exrow"><span>Exploded view</span><button class="sw ${exploded ? "on" : ""}" id="swEx" aria-label="Exploded view"></button></div>` +
     order.filter(k => hasLayer(k)).map(k => {

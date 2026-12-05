@@ -190,15 +190,37 @@ async function shotCanvas(scale) {
   const sheet = (ty = 0) => { const c = document.createElement("canvas"); c.width = Wc; c.height = Hc; const x = c.getContext("2d"); x.setTransform(T[0], 0, 0, T[3], T[4], T[5] + ty * k); return [c, x]; };
   const put = (dst, c, alpha, mode) => { dst.save(); dst.setTransform(1, 0, 0, 1, 0, 0); dst.globalAlpha = alpha; dst.globalCompositeOperation = mode || "source-over"; dst.drawImage(c, 0, 0); dst.restore(); };
   /* a group of surface images: blended normally among themselves, then multiplied onto what lies below */
+  /* the colours of the excerpt fade into the white towards its edges, as on screen */
+  const fadePic = R.layers.fade ? await loadImg(R.layers.fade).catch(() => null) : null;
+  const colourFade = (x, el) => {
+    if (!fadePic || (el.getAttribute("mask") || "").indexOf("colFade") < 0) return;
+    x.save(); x.globalAlpha = 1; x.globalCompositeOperation = "destination-in"; x.drawImage(fadePic, 0, 0, R.size[0], R.size[1]); x.restore();
+  };
   const surface = async (dst, g, ty) => {
     const [c, x] = sheet(ty);
     for (const im of g.querySelectorAll("image")) if (shown(im, g)) { x.globalAlpha = opOf(im); await paintImage(x, im); }
+    colourFade(x, g);
     put(dst, c, opOf(g), "multiply");
+  };
+  /* one picture on its own sheet: for the ones that fade */
+  const single = async (dst, im) => {
+    const [c, x] = sheet(); await paintImage(x, im);
+    colourFade(x, im);
+    if ((im.getAttribute("mask") || "").indexOf("ctxFade") >= 0) {
+      const bx = +im.getAttribute("x"), by = +im.getAttribute("y"), bw = +im.getAttribute("width"), bh = +im.getAttribute("height");
+      x.save(); x.globalCompositeOperation = "destination-in";
+      for (const [x1, y1, x2, y2, f] of [[bx, 0, bx + bw, 0, 0.16], [0, by, 0, by + bh, 0.2]]) {
+        const gr = x.createLinearGradient(x1, y1, x2, y2); [[0, 0], [f, 1], [1 - f, 1], [1, 0]].forEach(([o, a]) => gr.addColorStop(o, `rgba(0,0,0,${a})`));
+        x.fillStyle = gr; x.fillRect(bx, by, bw, bh);
+      }
+      x.restore();
+    }
+    put(dst, c, opOf(im));
   };
   /* the surroundings and the grid: faded towards the edges of the picture, as on screen */
   const faded = async (dst, g) => {
     const [c, x] = sheet();
-    for (const im of g.querySelectorAll("image")) if (shown(im, g)) { x.globalAlpha = opOf(im); await paintImage(x, im); }
+    for (const im of g.querySelectorAll("image")) if (shown(im, g)) await single(x, im);
     x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = "destination-in";
     const fx = Math.min(0.2, 70 * scale / Wc), fy = Math.min(0.2, 60 * scale / Hc);
     const gx = x.createLinearGradient(0, 0, Wc, 0); [[0, 0], [fx, 1], [1 - fx, 1], [1, 0]].forEach(([o, a]) => gx.addColorStop(o, `rgba(0,0,0,${a})`));
@@ -212,7 +234,7 @@ async function shotCanvas(scale) {
     if (!exploded) {
       for (const el of $("#gLayers").children) {
         if (!shown(el, src)) continue;
-        if (el.tagName === "image") { ox.globalAlpha = opOf(el); await paintImage(ox, el); ox.globalAlpha = 1; }
+        if (el.tagName === "image") { if (el.hasAttribute("mask")) await single(ox, el); else { ox.globalAlpha = opOf(el); await paintImage(ox, el); ox.globalAlpha = 1; } }
         else if (el.classList.contains("surfg")) await surface(ox, el, 0);
         else if (el.id === "gBack" || el.id === "gGrid") await faded(ox, el);
       }

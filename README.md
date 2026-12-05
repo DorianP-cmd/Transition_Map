@@ -64,8 +64,9 @@ Region packages are made with the scripts in `../Region generator/`.
 - **Move the view:** Space + drag, or drag with the middle or right mouse button. **Zoom:** scroll or pinch, − / + at the bottom right, keys `+` `-` `0`.
 - **Isolate:** greys out everything that is not part of the cascade around the selected element (what it depends on and what it affects).
 - **Risk** colours what is at risk.
-- **Terrain** (Layers): switch it off to see only the network. *Clay*, *Landscape* or *Plates*, where the region has those renders. Choosing *Landscape* switches off Ecosystems and Vegetation (they would colour over it); they come back with *Clay* or *Plates*.
-- **Surroundings and grid:** around the block the terrain continues as a pale relief, and a navy grid (every 5 km, on the UTM grid) runs over block and surroundings, with the block's edges continued as stronger lines. Both fade out at the edges of the map. The grid has its own switch and opacity in Layers.
+- **Terrain** (Layers): one white model of the excerpt and its surroundings; switch it off to see only the network. *Clay* or *Landscape*. Choosing *Landscape* switches off Ecosystems and Vegetation (they would colour over it); they come back with *Clay*.
+- **Colour only in the excerpt:** the landscape and every map layer fade into the white over the last 6 km inside the edge of the 100 × 75 km excerpt (packages from generator 1.9 on; older ones show a block with sides).
+- **Grid:** grey, every 5 km on the UTM grid, over excerpt and surroundings, with the excerpt's edges continued as stronger lines. Fixed at 40 %, not switchable. Surroundings and grid fade out at the edges of the map.
 - **Exploded view** (Layers): the layers lifted apart, with the network on top as lines of flow; the vertical slider sets their distance.
 - **Screenshot** (camera icon): the block or the exploded view as a PNG, without any buttons.
 - **Field report:** every element and relation as tables. Dropdowns (states, evidence, relation type, strength, threat status, vulnerability) and texts (reasoning, because, sources, notes) can be changed there directly. The author is typed in at the top; what is still open is listed first.

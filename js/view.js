@@ -399,27 +399,31 @@ function deleteSelected() {
 /* ---------- layers ---------- */
 const CLIMATE = ["temp", "prec"];                      // layers with one image per period
 const SURFACE = ["efg", "landcover", "temp", "prec"];  // layers that colour the whole terrain: on the flat block one at a time
-const hasLayer = k => k === "network" || k === "base" || (k === "grid" ? !!(R.layers.grid && R.gridBox) : k === "prec" ? R.layers.prec.some(Boolean) || R.layers.precs.some(Boolean) : CLIMATE.includes(k) ? R.layers[k].some(Boolean) : !!R.layers[k]);
+const hasLayer = k => k === "network" || k === "base" || (k === "grid" ? false : k === "prec" ? R.layers.prec.some(Boolean) || R.layers.precs.some(Boolean) : CLIMATE.includes(k) ? R.layers[k].some(Boolean) : !!R.layers[k]);
 /* Yearly rain hardly changes under most scenarios in most of Europe; the warmest quarter does. Both are kept, summer shows first. */
 const precNow = () => (precMode === "summer" && R.layers.precs.some(Boolean)) || !R.layers.prec.some(Boolean) ? "precs" : "prec";
 const layerOn = k => hasLayer(k) && (solo ? solo === k : LS[k].on);
 let mapHidden = false;                                 // toolbar: hide every map layer, so only the network is left
 /* Surface layers sit in their own group, which is multiplied onto the terrain as a whole: inside it the periods
    blend normally, so dragging the time slider fades one period into the next without the colours washing out. */
-/* The base: the white clay render, the coloured landscape render or the sliced plates, where the package has them.
-   Around the block, the surrounding terrain as a pale shaded relief without colour (layer_context.png, fixed), the navy
-   coordinate grid over block and surroundings (layer_grid.png), and the block's edges as a fine outline. */
-const BASE_MODES = [["clay", "Clay"], ["landscape", "Landscape"], ["plates", "Plates"]];
+/* The base: one white clay terrain, the excerpt (layer_terrain.png) and its surroundings (layer_context.png) as one model.
+   Only the excerpt carries colour: the landscape render and the map layers, fading into the white towards its edges
+   (layer_fade.png). Over everything a grey coordinate grid at a fixed strength (layer_grid.png). Packages from before
+   generator 1.9 have a block with sides instead: they are drawn as they are. */
+const BASE_MODES = [["clay", "Clay"], ["landscape", "Landscape"]];
 const baseModes = () => BASE_MODES.filter(([m]) => m === "clay" || !!R.layers[m]);
-const baseMode = () => LS.base.mode !== "clay" && R.layers[LS.base.mode] ? LS.base.mode : "clay";
-const baseHref = () => baseMode() === "clay" ? R.layers.base : R.layers[baseMode()];
-const baseName = () => ({ clay: "Terrain", landscape: "Landscape", plates: "Terrain in plates" })[baseMode()];
+const baseMode = () => LS.base.mode === "landscape" && R.layers.landscape ? "landscape" : "clay";
+const baseHref = () => R.layers.base;
+const baseName = () => baseMode() === "landscape" ? "Landscape" : "Terrain";
+const GRID_OPACITY = 0.4;
+/* the colours of the excerpt fade into the white towards its edges; an older package without the fade keeps hard edges */
+const fadeAttr = () => R.layers.fade ? { mask: "url(#colFade)" } : {};
 let surfBeforeLandscape = null;
 function setBaseMode(m) {
   const was = baseMode();
   LS.base.mode = m;
   /* the landscape shows the vegetation itself: the map layers that colour the whole block are switched off over it, and
-     come back when the clay or the plates are chosen again */
+     come back when the clay is chosen again */
   if (baseMode() === "landscape" && was !== "landscape") {
     surfBeforeLandscape = SURFACE.filter(k => LS[k].on);
     ["landcover", "efg"].forEach(k => LS[k].on = false);
@@ -427,7 +431,6 @@ function setBaseMode(m) {
     if (!SURFACE.some(k => LS[k].on)) surfBeforeLandscape.forEach(k => LS[k].on = true);
     surfBeforeLandscape = null;
   }
-  ["imgBase", "X_base"].forEach(id => { const el = document.getElementById(id); if (el) el.setAttribute("href", baseHref()); });
   applyLayers();
 }
 /* The surroundings and the grid fade out towards the edges of the map area, so they never end in a hard line. */
@@ -455,16 +458,25 @@ function buildLayerImages() {
   grad("edgeGX", 1, 0); grad("edgeGY", 0, 1);
   const mY = mk("mask", { id: "edgeFadeY", maskUnits: "userSpaceOnUse" }, defs); mk("rect", { fill: "url(#edgeGY)" }, mY);
   const mX = mk("mask", { id: "edgeFade", maskUnits: "userSpaceOnUse" }, defs); mk("rect", { fill: "url(#edgeGX)", mask: "url(#edgeFadeY)" }, mX);
+  /* the colour fade of the excerpt, and the fade of the surroundings towards the edges of their own picture */
+  if (R.layers.fade) { const m = mk("mask", { id: "colFade", maskUnits: "userSpaceOnUse", x: 0, y: 0, width: W, height: H }, defs); m.style.maskType = "alpha"; mk("image", { href: R.layers.fade, x: 0, y: 0, width: W, height: H, preserveAspectRatio: "none" }, m); }
   if (R.layers.context && R.contextBox) {
-    const [cx, cy, cw, ch] = R.contextBox, gb = mk("g", { id: "gBack", mask: "url(#edgeFade)" }, g);
-    mk("image", { id: "imgContext", href: R.layers.context, x: cx, y: cy, width: cw, height: ch, preserveAspectRatio: "none" }, gb);
+    const [cx, cy, cw, ch] = R.contextBox;
+    const gr2 = (id, x2, y2, f) => { const gr = mk("linearGradient", { id, x1: 0, y1: 0, x2, y2 }, defs); [[0, 0], [f, 1], [1 - f, 1], [1, 0]].forEach(([o, a]) => mk("stop", { offset: o, "stop-color": "#fff", "stop-opacity": a }, gr)); };
+    gr2("ctxGX", 1, 0, 0.16); gr2("ctxGY", 0, 1, 0.2);
+    const cY = mk("mask", { id: "ctxFadeY", maskUnits: "userSpaceOnUse", x: cx, y: cy, width: cw, height: ch }, defs); mk("rect", { x: cx, y: cy, width: cw, height: ch, fill: "url(#ctxGY)" }, cY);
+    const cX = mk("mask", { id: "ctxFade", maskUnits: "userSpaceOnUse", x: cx, y: cy, width: cw, height: ch }, defs); mk("rect", { x: cx, y: cy, width: cw, height: ch, fill: "url(#ctxGX)", mask: "url(#ctxFadeY)" }, cX);
+    const gb = mk("g", { id: "gBack", mask: "url(#edgeFade)" }, g);
+    mk("image", Object.assign({ id: "imgContext", href: R.layers.context, x: cx, y: cy, width: cw, height: ch, preserveAspectRatio: "none" }, R.continuous ? { mask: "url(#ctxFade)" } : {}), gb);
   }
   img(g, "imgBase", baseHref());
-  img(surf(g, "LG_efg"), "L_efg", R.layers.efg); img(surf(g, "LG_landcover"), "L_landcover", R.layers.landcover);
-  const gt = surf(g, "LG_temp"), gp = surf(g, "LG_prec");
+  if (R.layers.landscape) { const il = img(g, "imgLand", R.layers.landscape); Object.entries(fadeAttr()).forEach(([k, v]) => il.setAttribute(k, v)); }
+  const sfade = (id) => { const gg = surf(g, id); Object.entries(fadeAttr()).forEach(([k, v]) => gg.setAttribute(k, v)); return gg; };
+  img(sfade("LG_efg"), "L_efg", R.layers.efg); img(sfade("LG_landcover"), "L_landcover", R.layers.landcover);
+  const gt = sfade("LG_temp"), gp = sfade("LG_prec");
   R.layers.temp.forEach((f, i) => img(gt, `L_temp_${i}`, f));
   for (const c of ["prec", "precs"]) R.layers[c].forEach((f, i) => img(gp, `L_${c}_${i}`, f));
-  img(g, "L_hydro", R.layers.hydro);
+  { const ih = img(g, "L_hydro", R.layers.hydro); if (ih) Object.entries(fadeAttr()).forEach(([k, v]) => ih.setAttribute(k, v)); }
   if (R.layers.grid && R.gridBox) {
     const [gx0, gy0, gw, gh] = R.gridBox, gg = mk("g", { id: "gGrid", mask: "url(#edgeFade)" }, g);
     mk("image", { id: "imgGrid", href: R.layers.grid, x: gx0, y: gy0, width: gw, height: gh, preserveAspectRatio: "none" }, gg);
@@ -573,8 +585,11 @@ function applyTime() {
 function applyLayers() {
   const set = (id, k) => { const el = $("#" + id); if (el) el.style.opacity = layerOn(k) ? LS[k].op : 0; };
   const setX = (id, k) => { const el = $("#" + id); if (el) el.style.opacity = layerOn(k) ? Math.min(1, LS[k].op * 1.25) : 0; };
-  set("imgBase", "base"); set("gOutline", "base"); set("gGrid", "grid");
-  const back = $("#gBack"); if (back) back.style.opacity = layerOn("base") ? 1 : 0; set("LG_efg", "efg"); set("LG_landcover", "landcover"); set("LG_temp", "temp"); set("LG_prec", "prec"); set("L_hydro", "hydro");
+  set("imgBase", "base"); set("gOutline", "base");
+  const land = $("#imgLand"); if (land) land.style.opacity = layerOn("base") && baseMode() === "landscape" ? LS.base.op : 0;
+  const grid = $("#gGrid"); if (grid) grid.style.opacity = GRID_OPACITY;
+  /* the surroundings belong to the same white model as the excerpt, so they follow the terrain's switch and strength */
+  const back = $("#gBack"); if (back) back.style.opacity = layerOn("base") ? (R.continuous ? LS.base.op : 1) : 0; set("LG_efg", "efg"); set("LG_landcover", "landcover"); set("LG_temp", "temp"); set("LG_prec", "prec"); set("L_hydro", "hydro");
   setX("XS_efg", "efg"); setX("XS_landcover", "landcover"); setX("XS_temp", "temp"); setX("XS_prec", "prec"); setX("X_hydro", "hydro");
   $("#gLayers").style.display = mapHidden ? "none" : "";
   applyTime();
