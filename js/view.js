@@ -500,7 +500,7 @@ function buildLayerImages() {
     }
     /* water and network lie on a light sheet: the white terrain, faint, and/or the coordinate grid, cut to the excerpt */
     if (k === "hydro" || k === "network") {
-      const sheetMode = "both";                        // "clay", "grid" or "both" (chosen: both)
+      const sheetMode = "clay";                        // "clay", "grid" or "both" (chosen: the faint white terrain alone)
       if (sheetMode !== "grid") { const lb = img(grp, "", R.layers.base, "lightbase"); if (maskSrc) lb.setAttribute("mask", "url(#surfMask)"); }
       if (sheetMode !== "clay" && R.layers.grid && R.gridBox) { const [gx0, gy0, gw, gh] = R.gridBox; const gi = mk("image", { href: R.layers.grid, x: gx0, y: gy0, width: gw, height: gh, preserveAspectRatio: "none", class: "lightgrid" }, grp); if (maskSrc) gi.setAttribute("mask", "url(#surfMask)"); }
       return k === "hydro" ? img(grp, "X_hydro", R.layers.hydro) : mk("g", { id: "XN" }, grp);
