@@ -1,7 +1,7 @@
-/* Transitions Atlas — the block: drawing the network, dragging, connecting, layers, exploded view */
+/* Transitions Atlas — the block: drawing the network, groups, selecting, dragging, connecting, layers, exploded view */
 
 const NS = "http://www.w3.org/2000/svg";
-const svg = $("#svg"), gRel = $("#gRel"), gNode = $("#gNode");
+const svg = $("#svg"), gRel = $("#gRel"), gNode = $("#gNode"), gGroup = $("#gGroup"), gOver = $("#gOver");
 function mk(tag, attrs, parent) {
   const el = document.createElementNS(NS, tag);
   for (const k in attrs) el.setAttribute(k, attrs[k]);
@@ -16,13 +16,13 @@ let U = 1;
 const unit0 = () => R.size[0] / 1400;
 const PAD = { top: 120, bottom: 90, side: 24 };      // white space around the block where elements may also sit (design px)
 const pad = () => { const u = unit0(); return { top: PAD.top * u, bottom: PAD.bottom * u, side: PAD.side * u }; };
-/* ---------- zoom, pan and element size ----------
+/* ---------- zoom, pan, element size and spread of the exploded view ----------
    Zooming changes the view box of the one SVG, so images, elements and arrows stay exactly aligned.
-   Elements keep their size on screen while you zoom (like labels on a map), so zooming in also untangles a dense network.
-   ESIZE is the size the user picked for the boxes (S, M, L); it is remembered in this browser. */
+   Elements keep their size on screen while you zoom (like labels on a map). Size and spread are remembered in this browser. */
 const UI_KEY = "atlas:v3:ui", ZMAX = 8, ESIZES = [0.75, 1, 1.25];
-let Z = 1, VIEW = null, ESIZE = 1;
-try { const v = +JSON.parse(localStorage.getItem(UI_KEY)).esize; if (ESIZES.includes(v)) ESIZE = v; } catch (_) {}
+let Z = 1, VIEW = null, ESIZE = 1, SPREAD = null;
+try { const v = JSON.parse(localStorage.getItem(UI_KEY)) || {}; if (ESIZES.includes(+v.esize)) ESIZE = +v.esize; if (+v.spread > 0) SPREAD = +v.spread; } catch (_) {}
+const uiSave = () => { try { localStorage.setItem(UI_KEY, JSON.stringify({ esize: ESIZE, spread: SPREAD })); } catch (_) {} };
 const clampN = (v, a, b) => Math.max(a, Math.min(Math.max(a, b), v));
 function baseBox() { const [W, H] = R.size, p = pad(); return { x: -p.side, y: -p.top, w: W + 2 * p.side, h: H + p.top + p.bottom }; }
 function fullBox() {                       // the block with its white space, grown to the shape of the canvas
@@ -51,7 +51,7 @@ function zoomTo(z, px, py) {               // (px, py): the point of the picture
 function resetView() { Z = 1; VIEW = null; }
 const viewCentre = () => VIEW ? [VIEW.x + VIEW.w / 2, VIEW.y + VIEW.h / 2] : [R.size[0] / 2, R.size[1] / 2];
 function setElementSize(v) {
-  ESIZE = v; try { localStorage.setItem(UI_KEY, JSON.stringify({ esize: v })); } catch (_) {}
+  ESIZE = v; uiSave();
   $$("#eSize button").forEach(b => b.classList.toggle("on", +b.dataset.es === ESIZE));
   render();
 }
@@ -77,7 +77,8 @@ function buildMarkers() {
 /* Short labels keep the block visible when it is drawn small; the selected element always shows its full name. */
 let namesMode = null;                                  // null = decide from the room there is: full names on a large block or when zoomed in
 const fullNames = () => namesMode === null ? U / ESIZE / unit0() <= 1.2 : namesMode;
-const isFull = e => fullNames() || !!(sel && sel.t === "e" && sel.id === e.id);
+const isOne = e => !!(sel && sel.t === "e" && sel.id === e.id);
+const isFull = e => fullNames() || isOne(e);
 const clip = (t, n) => t.length > n ? t.slice(0, n - 1) + "…" : t;
 const shortSpecies = c => { const p = c.split(" "); return p.length > 1 ? p[0][0] + ". " + p.slice(1).join(" ") : c; };
 function nodeText(e, full) {
@@ -114,34 +115,39 @@ function relShown(r) {
   if (filt.status && r.status !== filt.status) return false;
   return true;
 }
-/* Elements and relations kept bright by Affects / Depends on: the whole cascade, not only direct neighbours. */
+/* Isolate: the whole cascade around the selected element. "prior" = what it depends on, "next" = what it affects. */
 function traceSet() {
   if (!trace || !sel || sel.t !== "e") return null;
-  const n = new Set([sel.id]), rs = new Set();
   const act = S.relations.filter(r => relActiveAt(r, P) && relShown(r));
-  const q = [sel.id];
-  while (q.length) {
-    const id = q.shift();
-    for (const r of act) {
-      const [a, b] = trace === "down" ? [r.from, r.to] : [r.to, r.from];
-      if (a === id) { rs.add(r.id); if (!n.has(b)) { n.add(b); q.push(b); } }
+  const walk = dir => {
+    const n = new Set([sel.id]), rs = new Set(), q = [sel.id];
+    while (q.length) {
+      const id = q.shift();
+      for (const r of act) {
+        const [a, b] = dir === "down" ? [r.from, r.to] : [r.to, r.from];
+        if (a === id) { rs.add(r.id); if (!n.has(b)) { n.add(b); q.push(b); } }
+      }
     }
-  }
-  return { n, rs };
+    return { n, rs };
+  };
+  const up = trace !== "down" ? walk("up") : { n: new Set([sel.id]), rs: new Set() };
+  const down = trace !== "up" ? walk("down") : { n: new Set([sel.id]), rs: new Set() };
+  return { n: new Set([...up.n, ...down.n]), rs: new Set([...up.rs, ...down.rs]), up: up.n, down: down.n };
 }
 
 /* ---------- drawing ---------- */
 function render() {
   measure();
   const ts = traceSet();
-  gRel.innerHTML = ""; gNode.innerHTML = "";
+  gRel.innerHTML = ""; gNode.innerHTML = ""; gGroup.innerHTML = "";
   const netOn = solo ? solo === "network" : LS.network.on;
   const op = netOn ? LS.network.op : 0;
-  gRel.style.opacity = op; gNode.style.opacity = op;
+  [gRel, gNode, gGroup].forEach(g => g.style.opacity = op);
   svg.style.pointerEvents = netOn ? "auto" : "none";
 
   const filtering = !!(filt.type || filt.status);
   const touched = new Set();
+  drawGroups();
 
   for (const r of S.relations) {
     const a = byId(r.from), b = byId(r.to);
@@ -167,14 +173,15 @@ function render() {
       mk("circle", { r: 7, fill: "#fff", stroke: "#d9583b", "stroke-width": 1.2 }, q);
       mk("text", { y: 3.5, "text-anchor": "middle", "font-size": 10, "font-weight": 700, fill: "#d9583b" }, q).textContent = "?";
     }
-    g.addEventListener("pointerdown", ev => { ev.stopPropagation(); select({ t: "r", id: r.id }); });
+    g.addEventListener("pointerdown", ev => { ev.stopPropagation(); msel.clear(); select({ t: "r", id: r.id }); });
   }
 
   for (const e of S.entities) {
     if (!kindShown(e)) continue;
-    const st = e.states[P], isSel = sel && sel.t === "e" && sel.id === e.id, full = isFull(e), { w, h } = nodeBox(e, full);
+    const st = e.states[P], one = isOne(e), multi = sel && sel.t === "m" && msel.has(e.id), isSel = one || multi;
+    const full = isFull(e), { w, h } = nodeBox(e, full);
     const col = KINDS[e.kind].c, x0 = -w / 2, y0 = -h / 2, rx = 6;
-    const g = mk("g", { class: "node" + (isSel ? " sel" : ""), "data-id": e.id, transform: `translate(${e.x},${e.y}) scale(${U})` }, gNode);
+    const g = mk("g", { class: "node" + (one ? " sel" : "") + (multi ? " msel" : ""), "data-id": e.id, transform: `translate(${e.x},${e.y}) scale(${U})` }, gNode);
     mk("title", {}, g).textContent = (e.code ? e.code + " · " : "") + e.label + " · " + st;
     mk("rect", { x: x0 - 13, y: y0 - 13, width: w + 26, height: h + 26, fill: "transparent" }, g);       // keeps the handles reachable
     const text = (x, y, t, a) => { const el = mk("text", Object.assign({ x, y }, a), g); el.textContent = t; return el; };
@@ -192,12 +199,12 @@ function render() {
       const ring = { declining: "#e09a2b", expanding: "#2e8b57", new: "#1f5fbf", lost: "#888" }[st];
       if (ring) mk("rect", { x: x0 - 4, y: y0 - 4, width: w + 8, height: h + 8, rx: rx + 3, fill: "none", stroke: ring, "stroke-width": 1.6, "stroke-dasharray": st === "new" ? "4 3" : "" }, g);
     }
-    if (isSel) mk("rect", { x: x0 - 8, y: y0 - 8, width: w + 16, height: h + 16, rx: rx + 6, fill: "none", stroke: "#161616" }, g);
+    if (isSel) mk("rect", { x: x0 - 8, y: y0 - 8, width: w + 16, height: h + 16, rx: rx + 6, fill: "none", stroke: "#161616", "stroke-width": multi ? 1.4 : 1, "stroke-dasharray": multi ? "4 3" : "" }, g);
 
     /* the box: the same for every kind; colour and icon say what it is */
     mk("rect", { class: "body", x: x0, y: y0, width: w, height: h, rx, fill: "#fff", stroke: absent ? "#999" : col, "stroke-width": 1.2, "stroke-dasharray": absent ? "3 3" : "" }, g);
     mk("path", { d: `M${x0 + rx},${y0} H${x0 + h} V${y0 + h} H${x0 + rx} a${rx},${rx} 0 0 1 ${-rx},${-rx} V${y0 + rx} a${rx},${rx} 0 0 1 ${rx},${-rx} Z`, fill: absent ? "#aaa" : col }, g);
-    mk("g", { transform: `translate(${x0 + (h - 19) / 2},${y0 + (h - 19) / 2}) scale(${19 / 24})`, color: "#fff", "pointer-events": "none" }, g).innerHTML = ICONS[e.kind];
+    mk("g", { transform: `translate(${x0 + (h - 19) / 2},${y0 + (h - 19) / 2}) scale(${19 / 24})`, color: "#fff", "pointer-events": "none" }, g).innerHTML = ICONS[iconKey(e)];
     const tx = x0 + h + 8, main = nodeText(e, full), sub = efgSub(e, full);
     text(tx, 4, main, { "font-size": e.kind === "efg" ? 11.5 : 11, "font-weight": e.kind === "species" ? 500 : 650, "font-style": e.kind === "species" ? "italic" : "normal", fill: "#161616" });
     if (sub) text(tx + main.length * 7.4 + 6, 4, sub, { "font-size": 10, fill: "#666" });
@@ -228,14 +235,65 @@ function render() {
         text(w / 2 - 6 + tw / 2, y0 + 0.5, tag[0], { "font-size": 8.5, "text-anchor": "middle", fill: tag[1], "font-weight": 700 });
       }
     }
+    /* isolate: where each element sits in the cascade */
+    if (ts && e.id !== sel.id && ts.n.has(e.id)) {
+      const pr = ts.up.has(e.id), lab = pr ? "prior" : "next", tw = 32;
+      mk("rect", { x: x0 + 10, y: y0 - 11, width: tw, height: 14, rx: 7, fill: pr ? "#fff" : "#161616", stroke: "#161616" }, g);
+      text(x0 + 10 + tw / 2, y0, lab, { "font-size": 8.5, "text-anchor": "middle", fill: pr ? "#161616" : "#fff", "font-weight": 700 });
+    }
     /* connection handles: appear on hover; drag from one to another element to draw a relation */
-    for (const [hx, hy] of [[0, y0 - 8], [w / 2 + 8, 0], [0, h / 2 + 8], [x0 - 8, 0]]) {
+    if (!multi) for (const [hx, hy] of [[0, y0 - 8], [w / 2 + 8, 0], [0, h / 2 + 8], [x0 - 8, 0]]) {
       const hd = mk("circle", { class: "hd", cx: hx, cy: hy, r: 4.2 }, g);
       hd.addEventListener("pointerdown", ev => { ev.stopPropagation(); ev.preventDefault(); startLink(e, ev); });
     }
     attachNode(g, e);
   }
   status();
+}
+
+/* ---------- groups: a tinted rounded rectangle behind a chain of elements, named at its top left ---------- */
+function groupBox(gr) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const id of gr.ids) {
+    const e = byId(id); if (!e || !kindShown(e)) continue;
+    const b = nodeBox(e, isFull(e)), w = b.w * U / 2, h = b.h * U / 2;
+    x0 = Math.min(x0, e.x - w); x1 = Math.max(x1, e.x + w); y0 = Math.min(y0, e.y - h); y1 = Math.max(y1, e.y + h);
+  }
+  if (!isFinite(x0)) return null;
+  const p = 18 * U;
+  return { x: x0 - p, y: y0 - p - 6 * U, w: x1 - x0 + 2 * p, h: y1 - y0 + 2 * p + 6 * U };
+}
+function drawGroups() {
+  for (const gr of S.groups || []) {
+    const b = groupBox(gr); if (!b) continue;
+    const on = sel && sel.t === "g" && sel.id === gr.id;
+    const g = mk("g", { class: "grp" + (on ? " on" : ""), "data-g": gr.id }, gGroup);
+    mk("rect", { x: b.x, y: b.y, width: b.w, height: b.h, rx: 14 * U, fill: gr.color, "fill-opacity": 0.1, stroke: gr.color, "stroke-opacity": on ? 0.9 : 0.45, "stroke-width": (on ? 2 : 1.3) * U, "pointer-events": "none" }, g);
+    const name = gr.name || "Group", tw = (16 + name.length * 6.3) * U, th = 19 * U;
+    const tab = mk("g", { class: "gtab", transform: `translate(${b.x + 10 * U},${b.y - th / 2})` }, g);
+    mk("rect", { width: tw, height: th, rx: th / 2, fill: gr.color }, tab);
+    mk("text", { x: 8 * U, y: th / 2 + 3.7 * U, "font-size": 10.5 * U, "font-weight": 650, fill: "#fff" }, tab).textContent = name;
+    tab.addEventListener("pointerdown", ev => { ev.stopPropagation(); dragGroup(gr, ev); });
+  }
+}
+function dragGroup(gr, ev) {
+  msel.clear(); select({ t: "g", id: gr.id });
+  const s = svgPoint(ev.clientX, ev.clientY), start = gr.ids.map(id => byId(id)).filter(Boolean).map(e => [e, e.x, e.y]);
+  let moved = false;
+  const mv = m => { const p = svgPoint(m.clientX, m.clientY); start.forEach(([e, x, y]) => { e.x = Math.round(x + p.x - s.x); e.y = Math.round(y + p.y - s.y); }); moved = true; render(); };
+  const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); if (moved) save(); };
+  addEventListener("pointermove", mv); addEventListener("pointerup", up);
+}
+function groupOf(id) { return (S.groups || []).find(g => g.ids.includes(id)); }
+function makeGroup(ids) {
+  ids = ids.filter(id => byId(id));
+  if (ids.length < 1) return;
+  S.groups.forEach(g => g.ids = g.ids.filter(id => !ids.includes(id)));
+  S.groups = S.groups.filter(g => g.ids.length);
+  const used = S.groups.map(g => g.color), color = GROUP_COLORS.find(c => !used.includes(c)) || GROUP_COLORS[S.groups.length % GROUP_COLORS.length];
+  const gr = { id: uid("g"), name: "Group " + (S.groups.length + 1), color, ids };
+  S.groups.push(gr); save(); msel.clear(); select({ t: "g", id: gr.id });
+  const f = $("#gName"); if (f) { f.focus(); f.select(); }
 }
 
 /* ---------- interaction on the block ---------- */
@@ -248,9 +306,22 @@ function defaultRelation(a, b) {
   /* Medium strength wherever both ends exist; the student then tunes it per period. */
   return { id: uid("r"), from: a.id, to: b.id, type, status, int: [0, 1, 2].map(i => presentAt(a, i) && presentAt(b, i) ? 2 : 0), because: "", src: "" };
 }
+/* Several elements at once: shift-click adds or removes one, a box drawn on the background picks all inside it. */
+function setMulti(ids) {
+  msel.clear(); ids.forEach(id => msel.add(id));
+  trace = null;
+  if (!msel.size) return select(null);
+  if (msel.size === 1) { const id = [...msel][0]; msel.clear(); return select({ t: "e", id }); }
+  sel = { t: "m" }; render(); inspector(); toolbar();
+}
+function toggleMulti(id) {
+  const cur = sel && sel.t === "e" ? [sel.id] : sel && sel.t === "m" ? [...msel] : [];
+  setMulti(cur.includes(id) ? cur.filter(x => x !== id) : cur.concat(id));
+}
 function attachNode(g, e) {
   g.addEventListener("pointerdown", ev => {
     ev.stopPropagation();
+    if (ev.button > 0) return;
     if (connect) {
       if (!connectFrom) { connectFrom = e.id; select({ t: "e", id: e.id }); return; }
       if (connectFrom !== e.id) {
@@ -258,12 +329,18 @@ function attachNode(g, e) {
         S.relations.push(r); setConnect(false); save(); select({ t: "r", id: r.id }); return;
       }
     }
-    const keepTrace = sel && sel.t === "e" && sel.id === e.id;
-    if (!keepTrace) { sel = { t: "e", id: e.id }; render(); inspector(); }
-    const s = svgPoint(ev.clientX, ev.clientY), ox = e.x, oy = e.y;
+    if (ev.shiftKey || ev.metaKey || ev.ctrlKey) return toggleMulti(e.id);
+    const inMulti = sel && sel.t === "m" && msel.has(e.id);
+    if (!inMulti && !isOne(e)) { msel.clear(); sel = { t: "e", id: e.id }; trace = null; render(); inspector(); toolbar(); }
+    const s = svgPoint(ev.clientX, ev.clientY);
+    const moving = (inMulti ? [...msel] : [e.id]).map(id => byId(id)).filter(Boolean).map(x => [x, x.x, x.y]);
     let moved = false;
-    const mv = m => { const p = svgPoint(m.clientX, m.clientY); e.x = Math.round(ox + p.x - s.x); e.y = Math.round(oy + p.y - s.y); moved = true; render(); };
-    const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); if (moved) { save(); inspector(); } };
+    const mv = m => { const p = svgPoint(m.clientX, m.clientY); moving.forEach(([x, ox, oy]) => { x.x = Math.round(ox + p.x - s.x); x.y = Math.round(oy + p.y - s.y); }); moved = true; render(); };
+    const up = () => {
+      removeEventListener("pointermove", mv); removeEventListener("pointerup", up);
+      if (moved) { save(); inspector(); }
+      else if (inMulti) { msel.clear(); select({ t: "e", id: e.id }); }       // a click inside a selection picks that one
+    };
     addEventListener("pointermove", mv); addEventListener("pointerup", up);
   });
 }
@@ -292,6 +369,7 @@ function startLink(e, ev) {
 }
 function select(s) {
   if (!s || !sel || s.id !== sel.id) ccOpen = null;
+  if (s && s.t !== "m") msel.clear();
   sel = s;
   if (!s || s.t !== "e") trace = null;
   render(); inspector(); toolbar();
@@ -307,78 +385,135 @@ function addElement(p, x, y) {
   const e = migrate({ entities: [Object.assign({}, p, { id: uid("e"), x: Math.round(x), y: Math.round(y), states: st })] }).entities[0];
   S.entities.push(e); hiddenKinds.delete(e.kind); save(); select({ t: "e", id: e.id });
 }
+function removeElements(ids) {
+  const gone = new Set(ids);
+  S.entities = S.entities.filter(x => !gone.has(x.id));
+  S.relations = S.relations.filter(r => !gone.has(r.from) && !gone.has(r.to));
+  S.groups.forEach(g => g.ids = g.ids.filter(id => !gone.has(id)));
+  S.groups = S.groups.filter(g => g.ids.length);
+}
 function deleteSelected() {
   if (!sel) return;
-  if (sel.t === "e") { S.entities = S.entities.filter(x => x.id !== sel.id); S.relations = S.relations.filter(r => r.from !== sel.id && r.to !== sel.id); }
+  if (sel.t === "e") removeElements([sel.id]);
+  else if (sel.t === "m") removeElements([...msel]);
+  else if (sel.t === "g") S.groups = S.groups.filter(g => g.id !== sel.id);          // the elements stay
   else S.relations = S.relations.filter(x => x.id !== sel.id);
-  save(); select(null);
+  msel.clear(); save(); select(null);
 }
 
 /* ---------- layers ---------- */
 const CLIMATE = ["temp", "prec"];                      // layers with one image per period
 const SURFACE = ["efg", "landcover", "temp", "prec"];  // layers that colour the whole terrain: on the flat block one at a time
-const hasLayer = k => k === "network" || (k === "prec" ? R.layers.prec.some(Boolean) || R.layers.precs.some(Boolean) : CLIMATE.includes(k) ? R.layers[k].some(Boolean) : !!R.layers[k]);
-/* Yearly rain hardly changes under SSP3-7.0 in most of Europe; the warmest quarter does. Both are kept, summer shows first. */
+const hasLayer = k => k === "network" || k === "base" || (k === "prec" ? R.layers.prec.some(Boolean) || R.layers.precs.some(Boolean) : CLIMATE.includes(k) ? R.layers[k].some(Boolean) : !!R.layers[k]);
+/* Yearly rain hardly changes under most scenarios in most of Europe; the warmest quarter does. Both are kept, summer shows first. */
 const precNow = () => (precMode === "summer" && R.layers.precs.some(Boolean)) || !R.layers.prec.some(Boolean) ? "precs" : "prec";
 const layerOn = k => hasLayer(k) && (solo ? solo === k : LS[k].on);
-/* Builds the image stack once. The three temperature images are all loaded, so switching period doesn't flicker. */
+let mapHidden = false;                                 // toolbar: hide every map layer, so only the network is left
+/* Surface layers sit in their own group, which is multiplied onto the terrain as a whole: inside it the periods
+   blend normally, so dragging the time slider fades one period into the next without the colours washing out. */
 function buildLayerImages() {
   const [W, H] = R.size;
   resetView(); applyView();
   const img = (parent, id, href, cls) => href ? mk("image", Object.assign({ id, href, x: 0, y: 0, width: W, height: H, preserveAspectRatio: "none" }, cls ? { class: cls } : {}), parent) : null;
+  const surf = (parent, id) => mk("g", { id, class: "surfg" }, parent);
   const g = $("#gLayers"); g.innerHTML = "";
-  /* Surface layers are multiplied onto the terrain, so its light and shadow show through the colours. */
-  img(g, "imgBase", R.layers.base); img(g, "L_efg", R.layers.efg, "surf"); img(g, "L_landcover", R.layers.landcover, "surf");
-  for (const c of ["temp", "prec", "precs"]) R.layers[c].forEach((f, i) => img(g, `L_${c}_${i}`, f, "surf"));
+  img(g, "imgBase", R.layers.base);
+  img(surf(g, "LG_efg"), "L_efg", R.layers.efg); img(surf(g, "LG_landcover"), "L_landcover", R.layers.landcover);
+  const gt = surf(g, "LG_temp"), gp = surf(g, "LG_prec");
+  R.layers.temp.forEach((f, i) => img(gt, `L_temp_${i}`, f));
+  for (const c of ["prec", "precs"]) R.layers[c].forEach((f, i) => img(gp, `L_${c}_${i}`, f));
   img(g, "L_hydro", R.layers.hydro);
 
   /* Exploded view: the same images, lifted one above the other. Each lifted sheet lies on a pale copy of the terrain surface. */
   const order = ["base", "hydro", "prec", "temp", "landcover", "efg"].filter(k => k === "base" || hasLayer(k));
-  const n = order.length - 1, gap = H * (n > 4 ? 0.4 : n > 3 ? 0.47 : 0.56), labelW = W * 0.27;
-  const sx = $("#svgEx"), gx = $("#gExLayers");
-  sx.setAttribute("viewBox", `0 ${-n * gap - 0.02 * H} ${W + labelW} ${H + n * gap + 0.04 * H}`);
-  gx.innerHTML = "";
+  const gx = $("#gExLayers"); gx.innerHTML = "";
   const maskSrc = R.values.lc || R.values.temp || R.layers.temp.find(Boolean) || R.layers.landcover;
   if (maskSrc) { const m = mk("mask", { id: "surfMask", "mask-type": "alpha", maskUnits: "userSpaceOnUse", x: 0, y: 0, width: W, height: H }, mk("defs", {}, gx)); m.style.maskType = "alpha"; img(m, "", maskSrc); }
-  exLayout = { order, gap, n };
-  order.forEach((k, i) => {
-    const grp = mk("g", { transform: `translate(0 ${-i * gap})`, id: "XG_" + k }, gx);
+  order.forEach(k => {
+    const grp = mk("g", { id: "XG_" + k }, gx);
     if (k === "base") return img(grp, "X_base", R.layers.base);
     const ghost = img(grp, "", R.layers.base, "ghost"); if (maskSrc) ghost.setAttribute("mask", "url(#surfMask)");
-    const cl = SURFACE.includes(k) ? "surf" : "";
-    if (CLIMATE.includes(k)) (k === "prec" ? ["prec", "precs"] : [k]).forEach(c => R.layers[c].forEach((f, j) => img(grp, `X_${c}_${j}`, f, cl))); else img(grp, "X_" + k, R.layers[k], cl);
+    if (k === "hydro") return img(grp, "X_hydro", R.layers.hydro);
+    const sg = surf(grp, "XS_" + k);
+    if (k === "temp") R.layers.temp.forEach((f, j) => img(sg, `X_temp_${j}`, f));
+    else if (k === "prec") ["prec", "precs"].forEach(c => R.layers[c].forEach((f, j) => img(sg, `X_${c}_${j}`, f)));
+    else img(sg, "X_" + k, R.layers[k]);
   });
-  if (R.corners) for (const c of Object.values(R.corners)) mk("line", { x1: c[0], y1: c[1], x2: c[0], y2: c[1] - n * gap, class: "guide" }, gx);
+  mk("g", { id: "gExGuides" }, gx);
+  exLayout = { order, n: order.length - 1, gap: 0 };
+  layoutExploded();
 }
 let exLayout = { order: ["base"], gap: 0, n: 0 };
-function applyLayers() {
-  const set = (id, k, on) => { const el = $("#" + id); if (el) el.style.opacity = layerOn(k) && on !== false ? LS[k].op : 0; };
-  const setX = (id, k, on) => { const el = $("#" + id); if (el) el.style.opacity = layerOn(k) && on !== false ? Math.min(1, LS[k].op * 1.25) : 0; };
-  set("L_efg", "efg"); setX("X_efg", "efg");
-  set("L_landcover", "landcover"); set("L_hydro", "hydro"); setX("X_landcover", "landcover"); setX("X_hydro", "hydro");
-  const pn = precNow();
-  for (let i = 0; i < 3; i++) {
-    set("L_temp_" + i, "temp", i === P); setX("X_temp_" + i, "temp", i === P);
-    for (const c of ["prec", "precs"]) { set(`L_${c}_${i}`, "prec", i === P && c === pn); setX(`X_${c}_${i}`, "prec", i === P && c === pn); }
+const spreadDefault = n => n > 4 ? 0.4 : n > 3 ? 0.47 : 0.56;
+/* Spread: the distance between the lifted sheets, one number for all, as a share of the block's height. */
+function layoutExploded() {
+  const [W, H] = R.size, n = exLayout.n, sp = SPREAD || spreadDefault(n), gap = H * sp;
+  exLayout.gap = gap;
+  /* room for the spread control on the left (70 px) and the labels on the right (390 px), in screen pixels */
+  const bw = $("#svgEx").getBoundingClientRect().width || 1000, D = W / Math.max(0.35, 1 - 460 / bw), k = D / bw;
+  $("#svgEx").setAttribute("viewBox", `${-70 * k} ${-n * gap - 0.04 * H} ${W + 460 * k} ${H + n * gap + 0.06 * H}`);
+  exLayout.order.forEach((k, i) => { const grp = $("#XG_" + k); if (grp) grp.setAttribute("transform", `translate(0 ${-i * gap})`); });
+  const sl = $("#spread"); if (sl && document.activeElement !== sl) sl.value = Math.round(sp * 100);
+  exGuides(); explodedLabels();
+}
+function setSpread(v) { SPREAD = v; uiSave(); layoutExploded(); }
+/* The four corners, carried up through the stack: bold dashed verticals with a joint at every sheet. */
+function exGuides() {
+  const g = $("#gExGuides"); if (!g) return;
+  g.innerHTML = "";
+  if (!R.corners) return;
+  const { n, gap } = exLayout, u = exUnit();
+  for (const c of Object.values(R.corners)) {
+    mk("line", { x1: c[0], y1: c[1], x2: c[0], y2: c[1] - n * gap, class: "guide" }, g);
+    for (let i = 0; i <= n; i++) mk("circle", { cx: c[0], cy: c[1] - i * gap, r: 3.2 * u, class: "joint" }, g);
   }
-  for (const k of exLayout.order) { const grp = $("#XG_" + k); if (grp && k !== "base") grp.style.opacity = layerOn(k) ? 1 : 0.12; }
+}
+function exUnit() {      // one screen pixel in drawing units, so lines and labels keep their size however tall the stack is
+  const box = $("#svgEx").getBoundingClientRect(), vb = $("#svgEx").viewBox.baseVal;
+  return box.width > 0 && vb && vb.width ? 1 / Math.min(box.width / vb.width, box.height / vb.height) : unit0() * 1.6;
+}
+/* Climate layers blend between the two periods either side of the slider; P (the period of the network) is the nearest one. */
+function periodWeights() { return [0, 1, 2].map(i => Math.max(0, 1 - Math.abs(TT - i))); }
+function applyTime() {
+  const w = periodWeights(), pn = precNow(), lo = Math.floor(Math.min(1.999, TT));
+  /* inside each group the lower period is opaque and the upper one fades in over it */
+  const a = i => i === lo ? 1 : i === lo + 1 ? w[i] : 0;
+  for (let i = 0; i < 3; i++) {
+    const vis = (id, on) => { const el = $("#" + id); if (el) { el.style.opacity = on ? a(i) : 0; el.style.display = on && a(i) > 0 ? "" : "none"; } };
+    vis("L_temp_" + i, true); vis("X_temp_" + i, true);
+    for (const c of ["prec", "precs"]) { vis(`L_${c}_${i}`, c === pn); vis(`X_${c}_${i}`, c === pn); }
+  }
+}
+function applyLayers() {
+  const set = (id, k) => { const el = $("#" + id); if (el) el.style.opacity = layerOn(k) ? LS[k].op : 0; };
+  const setX = (id, k) => { const el = $("#" + id); if (el) el.style.opacity = layerOn(k) ? Math.min(1, LS[k].op * 1.25) : 0; };
+  set("imgBase", "base"); set("LG_efg", "efg"); set("LG_landcover", "landcover"); set("LG_temp", "temp"); set("LG_prec", "prec"); set("L_hydro", "hydro");
+  setX("XS_efg", "efg"); setX("XS_landcover", "landcover"); setX("XS_temp", "temp"); setX("XS_prec", "prec"); setX("X_hydro", "hydro");
+  $("#gLayers").style.display = mapHidden ? "none" : "";
+  applyTime();
+  for (const k of exLayout.order) { const grp = $("#XG_" + k); if (grp) grp.style.opacity = layerOn(k) ? 1 : 0.12; }
   explodedLabels(); render();
 }
+/* Labels of the exploded view: an arrow points at each sheet's corner, with a number and the layer's name. */
 function explodedLabels() {
   const names = { efg: "Ecosystems (IUCN)", landcover: "Vegetation", temp: "Temperature · " + PER[P], prec: (precNow() === "precs" ? "Summer rain · " : "Rain per year · ") + PER[P], hydro: "Hydrology", base: "Terrain" };
   const [W, H] = R.size, g = $("#gExLabels"); g.innerHTML = "";
-  /* u = one screen pixel in drawing units, so the labels keep their size however tall the stack is */
-  const box = $("#svgEx").getBoundingClientRect(), vb = $("#svgEx").viewBox.baseVal;
-  const u = box.width > 0 ? 1 / Math.min(box.width / vb.width, box.height / vb.height) * 0.72 : unit0() * 1.6;
+  const u = exUnit() * 0.78;
   const anchor = R.corners && R.corners.ne ? R.corners.ne : [W * 0.97, H * 0.5];
+  const N = exLayout.order.length;
   exLayout.order.forEach((k, i) => {
-    const x = anchor[0], y = anchor[1] - i * exLayout.gap, on = k === "base" || layerOn(k), x2 = W + 34 * u, y2 = y - 26 * u;
+    const x = anchor[0], y = anchor[1] - i * exLayout.gap, on = layerOn(k), x2 = W + 46 * u, y2 = y - 30 * u;
     const grp = mk("g", { opacity: on ? 1 : 0.3 }, g);
-    mk("circle", { cx: x, cy: y, r: 3 * u, fill: "#161616" }, grp);
-    mk("polyline", { points: `${x},${y} ${x2 - 22 * u},${y2} ${x2},${y2}`, fill: "none", stroke: "#161616", "stroke-width": u }, grp);
-    mk("text", { x: x2 + 8 * u, y: y2 - 2 * u, "font-size": 19 * u, "font-weight": 700, fill: "#161616" }, grp).textContent = names[k];
+    const ang = Math.atan2(y2 - y, x2 - 26 * u - x), ah = 11 * u, aw = 5 * u;
+    const tip = [x + Math.cos(ang) * 5 * u, y + Math.sin(ang) * 5 * u], bx = tip[0] + Math.cos(ang) * ah, by = tip[1] + Math.sin(ang) * ah;
+    mk("polyline", { points: `${bx},${by} ${x2 - 26 * u},${y2} ${x2},${y2}`, fill: "none", stroke: "#161616", "stroke-width": 2 * u, "stroke-linejoin": "round" }, grp);
+    mk("path", { d: `M${tip[0]},${tip[1]} L${bx - Math.sin(ang) * aw},${by + Math.cos(ang) * aw} L${bx + Math.sin(ang) * aw},${by - Math.cos(ang) * aw} Z`, fill: "#161616" }, grp);
+    const num = String(N - i).padStart(2, "0");
+    mk("rect", { x: x2 + 6 * u, y: y2 - 11 * u, width: 26 * u, height: 22 * u, rx: 4 * u, fill: "#161616" }, grp);
+    mk("text", { x: x2 + 19 * u, y: y2 + 4.6 * u, "font-size": 12.5 * u, "font-weight": 700, fill: "#fff", "text-anchor": "middle", "font-family": "ui-monospace,Menlo,Consolas,monospace" }, grp).textContent = num;
+    mk("text", { x: x2 + 40 * u, y: y2 + 6 * u, "font-size": 19 * u, "font-weight": 700, fill: "#161616" }, grp).textContent = names[k];
     const meta = LAYER_META[k];
-    mk("text", { x: x2 + 8 * u, y: y2 + 19 * u, "font-size": 13.5 * u, fill: "#666" }, grp).textContent = meta ? meta.badge : "Reference";
+    mk("text", { x: x2 + 40 * u, y: y2 + 25 * u, "font-size": 13 * u, fill: "#666" }, grp).textContent = meta ? meta.badge : "";
   });
 }
 let tempBefore = null;
@@ -389,7 +524,7 @@ function setExploded(on) {
   $("#canvas").classList.toggle("hidden", on); $("#canvasEx").classList.toggle("hidden", !on);
   $("#tools").classList.toggle("off", on); $("#legend").classList.toggle("off", on); $("#viewCtl").classList.toggle("hidden", on);
   if (on) { setConnect(false); select(null); }
-  buildLayers(); applyLayers();
+  buildLayers(); layoutExploded(); applyLayers();
 }
 
 /* ---------- legend (click an entry to isolate it) ---------- */
@@ -406,18 +541,25 @@ function buildLegend() {
 
 /* ---------- toolbar state and status line ---------- */
 function toolbar() {
-  $$("#tools [data-trace]").forEach(b => b.classList.toggle("on", trace === b.dataset.trace));
+  $("#btnIso").classList.toggle("on", !!trace);
   $("#btnRisk").classList.toggle("on", riskView);
-  $("#kindChips").innerHTML = Object.keys(KINDS).map(k => `<button class="chip ${hiddenKinds.has(k) ? "" : "on"}" data-k="${k}" title="Show or hide ${KINDS[k].label.toLowerCase()}"><i style="background:${KINDS[k].c}">${iconSvg(k, 11)}</i>${KINDS[k].label}</button>`).join("");
+  $("#btnMap").classList.toggle("on", mapHidden);
+  $("#kindChips").innerHTML = Object.keys(KINDS).map(k => `<button class="chip ${hiddenKinds.has(k) ? "" : "on"}" data-k="${k}" title="Show or hide ${KINDS[k].label.toLowerCase()}"><i style="background:${KINDS[k].c}">${iconSvg(k, k === "species" ? 13 : 11)}</i>${KINDS[k].label}</button>`).join("");
   $$("#kindChips .chip").forEach(b => b.onclick = () => { const k = b.dataset.k; hiddenKinds.has(k) ? hiddenKinds.delete(k) : hiddenKinds.add(k); toolbar(); render(); });
 }
 let flash = "";
 function status(msg) {
   if (msg !== undefined) { flash = msg; setTimeout(() => { flash = ""; status(); }, 2200); }
-  const t = flash || (linking ? "Drop it on the element it points to"
+  const box = $("#msg");
+  if (!flash && trace && !linking && !connect) {
+    /* isolate: the small line under the toolbar names the two directions; each can be shown alone */
+    box.classList.add("live");
+    box.innerHTML = `<button data-d="up" class="${trace === "up" ? "on" : ""}">prior = depends on</button><span>·</span><button data-d="down" class="${trace === "down" ? "on" : ""}">next = affects</button>`;
+    $$("#msg button").forEach(b => b.onclick = () => { trace = trace === b.dataset.d ? "both" : b.dataset.d; render(); });
+    return;
+  }
+  box.classList.remove("live");
+  box.textContent = flash || (linking ? "Drop it on the element it points to"
     : connect ? (connectFrom ? "Now click the element it points to" : "Click the element the relation starts from")
-    : trace === "down" ? "Showing everything this affects"
-    : trace === "up" ? "Showing everything this depends on"
     : riskView ? "Risk = pressure from threats × the vulnerability you rate" : "");
-  $("#msg").textContent = t;
 }

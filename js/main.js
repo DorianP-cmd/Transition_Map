@@ -1,23 +1,187 @@
-/* Transitions Atlas — start-up, the start screen, opening regions, wiring */
+/* Transitions Atlas — start-up, time and scenario, selecting on the block, screenshot, the start screen, wiring */
 
 function renderAll() {
-  buildLibTabs(); buildLibExtras(); buildGbifBox(); buildLib(); buildLayers(); buildLegend(); toolbar();
-  applyLayers(); inspector(); footer();
+  buildLibTabs(); buildLibExtras(); buildGbifBox(); buildLib(); buildLayers(); buildLegend(); toolbar(); buildScenarios();
+  applyLayers(); inspector(); footer(); drawSlider();
   if (!$("#paneProgress").classList.contains("hidden")) buildProgress();
 }
 
-/* ---------- periods ---------- */
-function setPeriod(p) {
-  P = p;
-  $$("#periods button").forEach(b => b.classList.toggle("on", +b.dataset.p === P));
-  if (R) { applyLayers(); inspector(); footer(); }
+/* ---------- time: one slider, three periods ----------
+   Dragging moves through time continuously and the climate maps blend; elements, relations and values always
+   belong to the nearest of the three periods, and the slider settles on it when let go. */
+function drawSlider() {
+  const f = TT / 2 * 100;
+  $("#tsKnob").style.left = f + "%"; $("#tsFill").style.width = f + "%";
+  $$("#tsLabels button").forEach((b, i) => b.classList.toggle("on", i === P));
+  $("#tslider").setAttribute("aria-valuenow", P); $("#tslider").setAttribute("aria-valuetext", PER[P]);
 }
+function periodChanged() {
+  if (!R) return;
+  render(); inspector(); explodedLabels(); buildLib();
+}
+function setTime(t) {
+  TT = clampN(t, 0, 2);
+  const p = Math.round(TT);
+  if (p !== P) { P = p; periodChanged(); }
+  if (R) applyTime();
+  drawSlider();
+}
+let timeAnim = 0;
+function animateTo(target, ms, done) {
+  cancelAnimationFrame(timeAnim);
+  const from = TT, t0 = performance.now(), d = ms || 420;
+  const step = now => {
+    const k = Math.min(1, (now - t0) / d), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    setTime(from + (target - from) * e);
+    if (k < 1) timeAnim = requestAnimationFrame(step); else { setTime(target); done ? done() : settled(); }
+  };
+  timeAnim = requestAnimationFrame(step);
+}
+function setPeriod(p) { if (p === P && TT === p) return; animateTo(p); }
+function settled() { checkLost(); }
 let playTimer = null;
-function togglePlay() {
-  if (playTimer) { clearInterval(playTimer); playTimer = null; }
-  else { setPeriod((P + 1) % 3); playTimer = setInterval(() => setPeriod((P + 1) % 3), 1800); }
-  $("#btnPlay").textContent = playTimer ? "❚❚" : "▶";
-  $("#btnPlay").classList.toggle("on", !!playTimer);
+function togglePlay(force) {
+  const on = force === undefined ? !playTimer : force;
+  clearTimeout(playTimer); playTimer = null;
+  if (on) { const go = () => animateTo((P + 1) % 3, P === 2 ? 700 : 900, () => { if (!checkLost()) playTimer = setTimeout(go, 1300); else togglePlay(false); }); playTimer = setTimeout(go, 10); }
+  $("#btnPlay").innerHTML = on ? `<svg viewBox="0 0 20 20" width="14" height="14"><rect x="5" y="4.5" width="3.4" height="11" rx="1" fill="currentColor"/><rect x="11.6" y="4.5" width="3.4" height="11" rx="1" fill="currentColor"/></svg>`
+                               : `<svg viewBox="0 0 20 20" width="14" height="14"><path d="M6 4.2v11.6L15.6 10Z" fill="currentColor"/></svg>`;
+  $("#btnPlay").classList.toggle("on", on);
+}
+function wireSlider() {
+  $("#tsLabels").innerHTML = PER.map((p, i) => `<button data-p="${i}" style="left:${i * 50}%" title="Key ${i + 1}">${p}</button>`).join("");
+  $$("#tsLabels button").forEach(b => b.onclick = () => { togglePlay(false); setPeriod(+b.dataset.p); });
+  const el = $("#tslider"), track = el.querySelector(".ts-track");
+  const at = ev => { const r = track.getBoundingClientRect(); return (ev.clientX - r.left) / r.width * 2; };
+  el.addEventListener("pointerdown", ev => {
+    if (ev.target.closest("#tsLabels")) return;
+    ev.preventDefault(); togglePlay(false); cancelAnimationFrame(timeAnim);
+    el.setPointerCapture(ev.pointerId); document.body.classList.add("scrub");
+    setTime(at(ev));
+    const mv = m => setTime(at(m));
+    const up = () => { el.removeEventListener("pointermove", mv); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up); document.body.classList.remove("scrub"); animateTo(Math.round(TT), 260); };
+    el.addEventListener("pointermove", mv); el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+  });
+  el.addEventListener("keydown", ev => {
+    if (ev.key === "ArrowRight" || ev.key === "ArrowUp") { ev.preventDefault(); setPeriod(Math.min(2, P + 1)); }
+    if (ev.key === "ArrowLeft" || ev.key === "ArrowDown") { ev.preventDefault(); setPeriod(Math.max(0, P - 1)); }
+  });
+  drawSlider();
+}
+
+/* ---------- scenario: the IPCC pathway behind the two future periods; the worst one the region has comes first ---------- */
+function buildScenarios() {
+  const have = R ? R.scenarioLabels : [SCENARIO];
+  $("#scen").innerHTML = SCENARIOS.slice().reverse().map(s => `<option value="${s.label}" ${s.label === SCN ? "selected" : ""} ${have.includes(s.label) ? "" : "disabled"}>${s.label}${have.includes(s.label) ? "" : " (not in this region yet)"}</option>`).join("");
+  $("#scen").title = (SCENARIOS.find(x => x.label === SCN) || {}).name || "";
+}
+const worstScenario = () => R.scenarioLabels[R.scenarioLabels.length - 1];
+function useScenario(label) {
+  const set = R.scen[label]; if (!set) return;
+  SCN = label;
+  Object.assign(R.layers, set.layers); Object.assign(R.values, set.values); Object.assign(R.enc, set.enc);
+}
+function setScenario(label) {
+  if (!R || !R.scen[label] || label === SCN) return buildScenarios();
+  useScenario(label);
+  S.scenario = label; lastJSON = JSON.stringify(S); persist();          // remembered with the report, but not an undo step
+  /* swap the climate images in place, so zoom and selection stay */
+  const swap = (id, href) => { const el = document.getElementById(id); if (el && href) el.setAttribute("href", href); };
+  for (let i = 0; i < 3; i++) {
+    swap("L_temp_" + i, R.layers.temp[i]); swap("X_temp_" + i, R.layers.temp[i]);
+    for (const c of ["prec", "precs"]) { swap(`L_${c}_${i}`, R.layers[c][i]); swap(`X_${c}_${i}`, R.layers[c][i]); }
+  }
+  buildScenarios(); buildLayers(); applyLayers();
+  loadValues(() => { render(); inspector(); });
+  status(label + " · " + SCENARIOS.find(x => x.label === label).name);
+}
+
+/* ---------- failed state: when something is lost in the period on view ---------- */
+const announced = new Set();
+const JOKES = ["Respawn is not available in this version of the Earth.", "No save point since 1981.", "Achievement unlocked: Anthropocene.",
+               "The planet has stopped responding. Wait, or force quit?", "Have you tried turning the climate off and on again?", "Insert coin to continue the Holocene."];
+function checkLost() {
+  if (!R || exploded) return false;
+  const lost = S.entities.filter(e => e.states[P] === "lost" && kindShown(e) && !announced.has(`${R.id}:${e.id}:${P}`));
+  if (!lost.length) return false;
+  failedState(lost, false);
+  return true;
+}
+function failedState(list, fromEdit) {
+  list.forEach(e => announced.add(`${R.id}:${e.id}:${P}`));
+  const n = e => e.kind === "species" ? `<i>${esc(e.code)}</i>` : esc(nameOf(e));
+  const who = list.length === 1 ? n(list[0]) + " is" : list.length === 2 ? n(list[0]) + " and " + n(list[1]) + " are" : `${n(list[0])} and ${list.length - 1} more are`;
+  const o = $("#failed");
+  o.innerHTML = `<div class="fs-in"><div class="fs-title" data-t="FAILED STATE">FAILED STATE</div>
+    <div class="fs-sub">${who} lost in ${PER[P]}.</div>
+    <div class="fs-joke">${JOKES[Math.floor(Math.random() * JOKES.length)]}</div>
+    <div class="fs-btns"><button class="btn" id="fsOk">Accept reality</button>${fromEdit ? `<button class="btn ghost" id="fsUndo">Undo</button>` : ""}</div>
+    <div class="fs-hint">press any key</div></div>`;
+  o.classList.remove("hidden");
+  const close = () => { o.classList.add("hidden"); removeEventListener("keydown", key, true); };
+  const key = ev => { ev.preventDefault(); ev.stopPropagation(); close(); };
+  setTimeout(() => addEventListener("keydown", key, true), 250);
+  o.onclick = ev => { if (ev.target.id !== "fsUndo") close(); };
+  const u = $("#fsUndo"); if (u) u.onclick = () => { close(); undo(); };
+}
+
+/* ---------- screenshot: the block as it is on screen, without any buttons, as a PNG ---------- */
+const dataUrlCache = {};
+async function toDataUrl(href) {
+  if (!href || href.startsWith("data:")) return href;
+  if (dataUrlCache[href]) return dataUrlCache[href];
+  const b = await (await fetch(href)).blob();
+  return dataUrlCache[href] = await new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(b); });
+}
+let fontCss = null;
+async function interCss() {          // the page's typeface, embedded so the picture looks the same
+  if (fontCss !== null) return fontCss;
+  try {
+    const css = await (await fetch("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap")).text();
+    const blocks = css.split("}").filter(b => /\/\* latin \*\//.test(b));
+    fontCss = (await Promise.all(blocks.map(async b => { const u = (b.match(/url\(([^)]+)\)/) || [])[1]; return u ? b.slice(b.indexOf("@font-face")).replace(u, await toDataUrl(u)) + "}" : ""; }))).join("\n");
+  } catch (_) { fontCss = ""; }
+  return fontCss;
+}
+async function takeShot() {
+  if (!R) return;
+  status("Making the picture…");
+  const src = exploded ? $("#svgEx") : $("#svg"), box = src.getBoundingClientRect(), scale = 2;
+  const c = src.cloneNode(true);
+  c.querySelectorAll(".hd, title").forEach(x => x.remove());
+  c.querySelectorAll("#gOver").forEach(x => x.innerHTML = "");
+  /* images that are not visible are left out; the others are embedded */
+  const live = [...src.querySelectorAll("image")], copies = [...c.querySelectorAll("image")];
+  await Promise.all(copies.map(async (im, i) => {
+    const o = live[i], cs = o && getComputedStyle(o);
+    let hidden = !o || cs.display === "none" || +cs.opacity === 0;
+    for (let p = o && o.parentElement; p && p !== src && !hidden; p = p.parentElement) { const s = getComputedStyle(p); if (s.display === "none" || +s.opacity === 0) hidden = true; }
+    if (hidden && !im.closest("mask")) return im.remove();
+    try { im.setAttribute("href", await toDataUrl(im.getAttribute("href"))); } catch (_) { im.remove(); }
+  }));
+  const style = document.createElementNS(NS, "style");
+  style.textContent = `${await interCss()}
+    text{font-family:Inter,"Helvetica Neue",Arial,sans-serif}
+    .surfg{mix-blend-mode:multiply} .dim{opacity:.1}
+    image.ghost{filter:grayscale(1) brightness(1.22) contrast(.62)}
+    line.guide{stroke:#161616;stroke-opacity:.6;stroke-width:${2 * scale}px;stroke-dasharray:${7 * scale} ${6 * scale};vector-effect:non-scaling-stroke}
+    circle.joint{fill:#fff;stroke:#161616;stroke-width:${1.4 * scale}px;vector-effect:non-scaling-stroke}`;
+  c.insertBefore(style, c.firstChild);
+  c.setAttribute("width", Math.round(box.width * scale)); c.setAttribute("height", Math.round(box.height * scale));
+  if (!exploded) c.setAttribute("viewBox", src.getAttribute("viewBox"));
+  const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(c)], { type: "image/svg+xml" }));
+  try {
+    const img = new Image(); img.decoding = "sync";
+    await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error("render")); img.src = url; });
+    const cv = document.createElement("canvas"); cv.width = Math.round(box.width * scale); cv.height = Math.round(box.height * scale);
+    const x = cv.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(img, 0, 0, cv.width, cv.height);
+    const blob = await new Promise(res => cv.toBlob(res, "image/png"));
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+    a.download = `Transitions_${R.id}_${exploded ? "layers" : PER[P].replace("–", "-")}_${SCN}.png`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    status("Saved " + a.download);
+  } catch (_) { status("The picture could not be made in this browser"); }
+  finally { URL.revokeObjectURL(url); }
 }
 
 /* ---------- left panes ---------- */
@@ -57,25 +221,30 @@ function openFile(file) {
 const LAST_OWN = "atlas:v3:lastOwn";
 function openWorkspace(region) {
   R = region;
-  sel = null; trace = null; connect = false; connectFrom = null; riskView = false; solo = null; namesMode = null;
+  sel = null; msel.clear(); trace = null; connect = false; connectFrom = null; riskView = false; solo = null; namesMode = null; mapHidden = false;
   hiddenKinds.clear(); filt.type = filt.status = null;
   exploded = false; tempBefore = null;
-  $("#canvas").classList.remove("hidden"); $("#canvasEx").classList.add("hidden"); $("#tools").classList.remove("off"); $("#legend").classList.remove("off");
+  $("#canvas").classList.remove("hidden"); $("#canvasEx").classList.add("hidden"); $("#tools").classList.remove("off"); $("#legend").classList.remove("off"); $("#viewCtl").classList.remove("hidden");
   gbif.state = "idle"; gbif.items = []; gbif.live = false; gbif.err = "";
   /* one surface layer to start with: the IUCN ecosystems where the package has them, else the vegetation */
-  SURFACE.forEach(k => LS[k].on = false); LS[hasLayer("efg") ? "efg" : "landcover"].on = true;
+  SURFACE.forEach(k => LS[k].on = false); LS[hasLayer("efg") ? "efg" : "landcover"].on = true; LS.base.on = true;
 
   document.title = "Transitions · " + R.name;
   $("#regionName").textContent = R.name;
   $("#regionMeta").textContent = R.extent ? " · " + R.extent : "";
-  $("#regionName").parentNode.title = R.bbox ? `${R.bbox[0].toFixed(2)}–${R.bbox[1].toFixed(2)}° N, ${R.bbox[2].toFixed(2)}–${R.bbox[3].toFixed(2)}° E` : "";
   $("#demoPill").classList.toggle("hidden", !R.demo);
   $("#samplePill").classList.toggle("hidden", !R.sample);
   $("#mDemo").textContent = R.demo ? "Back to my region" : "Open the demo";
   $("#mNew").textContent = R.demo ? "Reset the demo" : "New empty report";
   $("#start").classList.add("hidden");
 
-  loadReport(); buildLayerImages(); showPane("lib"); renderAll();
+  SCN = worstScenario();
+  loadReport();
+  /* a report that has been worked on keeps the scenario it was made with; a new one starts with the worst */
+  useScenario(S.entities.length && R.scen[S.scenario] ? S.scenario : worstScenario());
+  S.scenario = SCN; lastJSON = JSON.stringify(S);
+  TT = P;
+  buildLayerImages(); showPane("lib"); renderAll();
   loadValues(() => { render(); inspector(); footer(); });
   setCurrent({ mode: R.demo ? "demo" : "region", id: R.id });
   if (!R.demo) { try { localStorage.setItem(LAST_OWN, R.id); } catch (_) {} }
@@ -98,7 +267,7 @@ async function openHosted(id, quiet) {
     const fresh = await importHosted(entry, (k, n) => startMessage(`Loading ${entry.name} · ${k} of ${n} files`));
     $("#start").classList.remove("busy");
     openWorkspace(regionFromRecord(fresh));
-    status(rec ? `${entry.name} was updated on the website. Your work is unchanged.` : `${entry.name} loaded. Your work is saved in this browser as you go.`);
+    status(rec ? `${entry.name} was updated. Your work is unchanged.` : `${entry.name} loaded.`);
   } catch (err) {
     $("#start").classList.remove("busy");
     if (rec) { openWorkspace(regionFromRecord(rec)); return; }
@@ -124,7 +293,7 @@ async function showStart(msg) {
   $("#dropWrap").open = !hosted.length; $("#dropWrap").classList.toggle("plain", !hosted.length);
   hbox.innerHTML = hosted.length ? `<div class="st-h">Regions</div>` + hosted.map(h => {
     const n = count(h.id), here = recs.some(r => r.id === h.id);
-    const bits = [h.student, h.extent_km ? `${h.extent_km[0]} × ${h.extent_km[1]} km` : "", here ? (n ? plural(n, "element") + " in your report" : "on this computer") : ""].filter(Boolean);
+    const bits = [h.extent_km ? `${h.extent_km[0]} × ${h.extent_km[1]} km` : "", here ? (n ? plural(n, "element") + " in your report" : "on this computer") : ""].filter(Boolean);
     return `<div class="st-row"><button class="st-open" data-id="${esc(h.id)}"><b>${esc(h.name)}</b><span>${esc(bits.join(" · "))}</span></button></div>`;
   }).join("") : "";
   $$("#hosted .st-open").forEach(b => b.onclick = () => openHosted(b.dataset.id));
@@ -155,16 +324,29 @@ async function importFrom(list) {
   } catch (err) { startMessage(err && err.message ? err.message : String(err), true); }
 }
 
+/* ---------- intro: the title page, for a moment ---------- */
+function intro() {
+  const o = $("#intro"), img = o.querySelector("img");
+  let gone = false;
+  const out = () => { if (gone) return; gone = true; o.classList.add("out"); setTimeout(() => o.remove(), 800); removeEventListener("keydown", out, true); };
+  o.addEventListener("pointerdown", out); addEventListener("keydown", out, true);
+  const go = () => setTimeout(out, 1900);
+  img.complete ? go() : (img.onload = go, img.onerror = out);
+  setTimeout(out, 5000);
+}
+
 /* ---------- start ---------- */
 async function boot() {
-  $("#periods").innerHTML = PER.map((p, i) => `<button data-p="${i}" class="${i === 0 ? "on" : ""}" title="Period ${i + 1} (key ${i + 1})">${p}</button>`).join("");
-  addEventListener("resize", () => { if (R) render(); });
+  intro();
+  wireSlider();
+  addEventListener("resize", () => { if (R) { render(); if (exploded) layoutExploded(); } });
 
   /* header */
-  $$("#periods button").forEach(b => b.onclick = () => setPeriod(+b.dataset.p));
-  $("#btnPlay").onclick = togglePlay;
+  $("#btnPlay").onclick = () => togglePlay();
+  $("#scen").onchange = ev => setScenario(ev.target.value);
   $("#btnUndo").onclick = undo;
   $("#btnSave").onclick = saveFile;
+  $("#btnShot").onclick = takeShot;
   $("#fileOpen").onchange = ev => { if (ev.target.files[0]) openFile(ev.target.files[0]); ev.target.value = ""; };
   $("#btnReport").onclick = openReport;
   $("#btnSources").onclick = () => { if (R) openSources(); };
@@ -203,30 +385,54 @@ async function boot() {
   $("#q").oninput = buildLib;
 
   /* toolbar */
-  $$("#tools [data-trace]").forEach(b => b.onclick = () => {
+  $("#btnIso").onclick = () => {
     if (!sel || sel.t !== "e") return status("Select an element first");
-    trace = trace === b.dataset.trace ? null : b.dataset.trace; toolbar(); render();
-  });
+    trace = trace ? null : "both"; toolbar(); render();
+  };
   $("#btnRisk").onclick = () => { riskView = !riskView; toolbar(); buildLegend(); render(); };
+  $("#btnMap").onclick = () => { mapHidden = !mapHidden; toolbar(); applyLayers(); };
   $("#btnWide").onclick = () => { const on = $("main").classList.toggle("wide"); $("#btnWide").title = on ? "Show the library" : "Hide the library"; render(); };
+  $("#spread").oninput = ev => setSpread(+ev.target.value / 100);
 
-  /* block */
-  /* Background: a click deselects; when zoomed in, dragging moves the view. */
+  /* block: drawing a box selects what is inside it; Space + drag (or the middle or right mouse button) moves the view */
   const cv = $("#canvas");
+  let spaceDown = false;
+  addEventListener("keydown", ev => { if (ev.code === "Space" && !/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement.tagName)) { if (!spaceDown) { spaceDown = true; svg.classList.add("panmode"); } ev.preventDefault(); } });
+  addEventListener("keyup", ev => { if (ev.code === "Space") { spaceDown = false; svg.classList.remove("panmode"); } });
+  cv.addEventListener("contextmenu", ev => ev.preventDefault());
   cv.addEventListener("pointerdown", ev => {
-    if (ev.button) return;
+    if (!R) return;
     if (connect) setConnect(false);
-    const sx = ev.clientX, sy = ev.clientY, ox = VIEW.x, oy = VIEW.y;
+    const sx = ev.clientX, sy = ev.clientY;
     let moved = false;
+    if (spaceDown || ev.button === 1 || ev.button === 2) {
+      const ox = VIEW.x, oy = VIEW.y;
+      svg.classList.add("panning");
+      const mv = m => { const dx = m.clientX - sx, dy = m.clientY - sy, s = VIEW.w / svg.getBoundingClientRect().width; VIEW.x = ox - dx * s; VIEW.y = oy - dy * s; applyView(); };
+      const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); svg.classList.remove("panning"); };
+      addEventListener("pointermove", mv); addEventListener("pointerup", up);
+      return;
+    }
+    if (ev.button) return;
+    const a = svgPoint(sx, sy), add = ev.shiftKey || ev.metaKey || ev.ctrlKey;
+    let rect = null;
     const mv = m => {
-      const dx = m.clientX - sx, dy = m.clientY - sy;
-      if (!moved && Math.hypot(dx, dy) < 4) return;
+      if (!moved && Math.hypot(m.clientX - sx, m.clientY - sy) < 4) return;
       moved = true;
-      if (Z <= 1.001) return;
-      const s = VIEW.w / svg.getBoundingClientRect().width;
-      VIEW.x = ox - dx * s; VIEW.y = oy - dy * s; applyView(); svg.classList.add("panning");
+      const b = svgPoint(m.clientX, m.clientY);
+      if (!rect) rect = mk("rect", { class: "marquee", rx: 3 * U, "stroke-width": 1.2 * U, "stroke-dasharray": `${5 * U} ${4 * U}` }, gOver);
+      rect.setAttribute("x", Math.min(a.x, b.x)); rect.setAttribute("y", Math.min(a.y, b.y));
+      rect.setAttribute("width", Math.abs(b.x - a.x)); rect.setAttribute("height", Math.abs(b.y - a.y));
     };
-    const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); svg.classList.remove("panning"); if (!moved) select(null); };
+    const up = m => {
+      removeEventListener("pointermove", mv); removeEventListener("pointerup", up);
+      if (rect) rect.remove();
+      if (!moved) { if (!add) select(null); return; }
+      const b = svgPoint(m.clientX, m.clientY), x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x), y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y);
+      const inside = S.entities.filter(e => kindShown(e) && e.x >= x0 && e.x <= x1 && e.y >= y0 && e.y <= y1).map(e => e.id);
+      const before = !add ? [] : sel && sel.t === "e" ? [sel.id] : sel && sel.t === "m" ? [...msel] : [];
+      setMulti([...new Set(before.concat(inside))]);
+    };
     addEventListener("pointermove", mv); addEventListener("pointerup", up);
   });
   /* Wheel or trackpad pinch zooms towards the pointer. */
@@ -252,19 +458,22 @@ async function boot() {
   /* keyboard */
   addEventListener("keydown", ev => {
     if (!R || !$("#start").classList.contains("hidden")) { if (ev.key === "Escape" && R) $("#start").classList.add("hidden"); return; }
-    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "z") { if (!/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { ev.preventDefault(); undo(); } return; }
-    if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
-    if (ev.key === "Escape") { if (!$("#report").classList.contains("hidden")) return $("#report").classList.add("hidden"); setConnect(false); select(null); }
-    else if (ev.key === "c" || ev.key === "C") setConnect(!connect);
-    else if (ev.key === "1" || ev.key === "2" || ev.key === "3") setPeriod(+ev.key - 1);
+    const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+    const mod = ev.ctrlKey || ev.metaKey, k = ev.key.toLowerCase();
+    if (mod && k === "z") { if (!typing) { ev.preventDefault(); undo(); } return; }
+    if (typing) return;
+    if (mod && k === "a" && !exploded) { ev.preventDefault(); setMulti(S.entities.filter(kindShown).map(e => e.id)); return; }
+    if (mod && k === "g" && sel && sel.t === "m") { ev.preventDefault(); makeGroup([...msel]); return; }
+    if (ev.key === "Escape") { if (!$("#report").classList.contains("hidden")) return $("#report").classList.add("hidden"); setConnect(false); msel.clear(); select(null); }
+    else if (k === "c" && !mod) setConnect(!connect);
+    else if (ev.key === "1" || ev.key === "2" || ev.key === "3") { togglePlay(false); setPeriod(+ev.key - 1); }
     else if (!exploded && (ev.key === "+" || ev.key === "=")) zoomTo(Z * 1.5);
     else if (!exploded && ev.key === "-") zoomTo(Z / 1.5);
     else if (!exploded && ev.key === "0") { resetView(); render(); }
     else if ((ev.key === "Delete" || ev.key === "Backspace") && sel) { ev.preventDefault(); deleteSelected(); }
   });
 
-  /* Where were we? The link with ?demo opens the demo; otherwise the region used last; otherwise the start screen. */
-  /* Coming back: straight into the region that was open, with the work as it was left. A link ending in ?r=<id> opens that region. */
+  /* Coming back: straight into the region that was open, with the work as it was left. ?r=<id> opens one region, ?demo the demo. */
   const cur = getCurrent(), q = new URLSearchParams(location.search);
   try {
     if (q.get("r")) return await openHosted(q.get("r").toLowerCase());

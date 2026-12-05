@@ -2,7 +2,8 @@
 
 Browser tool for the Transitions seminar (ETS 4, 2026/7, Michael Weinstock and Dorian Prattes).
 Students import the region package they were given, place ecosystems, species, hazards, human assets, flows and
-interventions on the terrain block, and connect them with justified relations across three periods under SSP3-7.0.
+interventions on the terrain block, and connect them with justified relations across three periods (1981–2010, 2041–2070, 2071–2100)
+under an IPCC scenario (SSP1-2.6, SSP3-7.0 or SSP5-8.5; the worst one a region has opens first).
 
 ## Open it
 
@@ -35,7 +36,7 @@ The repository is `DorianP-cmd/Transition_Map` on GitHub, with this folder as it
 1. Once: repository › Settings › Pages › Source *Deploy from a branch*, branch `main`, folder `/ (root)`.
    With a free GitHub account the repository has to be public for this.
 2. The website is then at `https://dorianp-cmd.github.io/Transition_Map/`. A change is online a minute or two after it is pushed.
-3. After new regions were generated: push this folder again (GitHub Desktop, or ask Claude to do it).
+3. After new regions were generated: push this folder again (GitHub Desktop).
 
 ## Files
 
@@ -45,23 +46,30 @@ The repository is `DorianP-cmd/Transition_Map` on GitHub, with this folder as it
 | `js/library.js` | vocabulary: IUCN functional groups, drivers, relation types, icons, the seminar's sessions (edit `SESSIONS` to change the Progress tab) |
 | `js/core.js` | the report, saving, value lookup, climate check, risk, progress |
 | `js/store.js` | importing a region package, storage in the browser, the demo |
-| `js/view.js` | the block: elements, relations, layers, exploded view |
+| `js/view.js` | the block: elements, relations, groups, selecting, layers, exploded view |
 | `js/panels.js` | library, species, layers, progress, inspector, field report, data and references |
-| `js/main.js` | start-up and wiring |
+| `js/main.js` | start-up, time slider, scenario, screenshot, wiring |
+| `assets/transitions.jpg` | the title page shown while the tool starts |
 | `demo/pfalz/` | the demo region and its example report |
 | `regions/` | the regions students choose from, and their list `index.json` |
 
 Region packages are made with the scripts in `../Region generator/`.
 
-## Zoom and element size
+## Working on the block
 
-- **Zoom:** scroll or pinch over the block, or use − / + at the bottom right (keys `+` `-` `0`). Drag the background to move. The percentage button shows the whole block again.
-- Elements keep their size on screen while you zoom, so zooming in also untangles a dense network; zoomed in, they show their full names.
-- **Elements S / M / L** sets the size of the boxes. It is remembered in this browser.
+- **Time:** the slider at the top moves through the three periods; while dragging, the climate maps blend, and it settles on the nearest period. Keys `1` `2` `3`. The scenario is chosen left of it.
+- **Select several:** Shift-click, or draw a box on the background. Drag one of them to move all; `Delete` removes them; **Group** puts them in a named, tinted frame (`Ctrl G`). Drag a group by its name.
+- **Move the view:** Space + drag, or drag with the middle or right mouse button. **Zoom:** scroll or pinch, − / + at the bottom right, keys `+` `-` `0`.
+- **Isolate:** shows the cascade around the selected element; *prior* = what it depends on, *next* = what it affects.
+- **Risk** (gauge icon) colours what is at risk; the mountain icon hides the map so only the network is left.
+- **Exploded view** (Layers): the layers lifted apart; the vertical slider sets their distance.
+- **Screenshot** (camera icon): the block or the exploded view as a PNG, without any buttons.
+- **Field report:** every element and relation as tables; states, evidence, relation types, strength, threat status and vulnerability can be changed there directly. The author is typed in at the top; what is still open is listed first.
+- **Elements S / M / L** sets the size of the boxes; it and the spread of the exploded view are remembered in this browser.
 
 ## What students can and cannot change
 
-- **Given:** ecosystems (IUCN Global Ecosystem Typology 2.0, filter by biome) and species (GBIF records inside the block).
+- **Given:** ecosystems (IUCN Global Ecosystem Typology 2.0, filter by biome) and species (GBIF records inside the block). A species is shown as flora (tree) or fauna (bird).
 - **Presets plus their own:** hazards, human assets, flows and interventions. *Add your own* in the library; own entries are saved with the report.
 - Every element has a free **Notes** field (thoughts, further sources). Notes appear in the field report.
 
@@ -75,3 +83,4 @@ Region packages are made with the scripts in `../Region generator/`.
 - The climate ranges behind the climate check are teaching defaults, not IUCN values.
 - Risk counts direct threats only: an element does not inherit risk from what it depends on.
 - The demo network lives in `demo/pfalz/demo.js`.
+- Regions made before generator 1.6 only have SSP3-7.0; running the QGIS script once more adds SSP1-2.6 and SSP5-8.5.

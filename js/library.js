@@ -3,8 +3,14 @@
    EFG names follow the IUCN Global Ecosystem Typology 2.0 (Keith et al. 2020; subset relevant to Europe, names checked against the report);
    check new entries against https://global-ecosystems.org before adding them. */
 
-const SCENARIO = "SSP3-7.0";
+const SCENARIO = "SSP3-7.0";                // the scenario of a package's unsuffixed climate files
 const PER = ["1981–2010", "2041–2070", "2071–2100"];
+/* IPCC AR6 scenarios that CHELSA V2.1 provides for the future periods, from mildest to worst. */
+const SCENARIOS = [
+  { id: "ssp126", label: "SSP1-2.6", name: "low emissions" },
+  { id: "ssp370", label: "SSP3-7.0", name: "high emissions" },
+  { id: "ssp585", label: "SSP5-8.5", name: "very high emissions" }
+];
 
 /* ---------- kinds of element ---------- */
 const SEMINAR = { title: "Transitions", code: "ETS 4 · 2026/7", authors: "Michael Weinstock · Dorian Prattes" };
@@ -18,16 +24,22 @@ const KINDS = {
   flow:         { label: "Flows",         one: "Resource flow",              c: "#2f7fc1" },
   intervention: { label: "Interventions", one: "Intervention",               c: "#b5179e" }
 };
-/* Icons are drawn on a 24 × 24 grid: leaf, bird, warning sign, house, water drop, a new piece set into the ground. */
+/* Icons are drawn on a 24 × 24 grid: leaf, tree and bird, warning sign, house, water drop, a new piece set into the ground.
+   A species on the block shows a tree (flora) or a bird (fauna); the library and the toolbar show both together. */
+const TREE = `<path d="M12 2.600a4.600 4.600 0 0 1 4.400 3.300 4.300 4.300 0 0 1 1.700 8.100 4.200 4.200 0 0 1-4.300 2.900H10.200a4.200 4.200 0 0 1-4.300-2.900 4.300 4.300 0 0 1 1.700-8.100A4.600 4.600 0 0 1 12 2.600Z" fill="currentColor"/><path d="M12 11v10.200" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/><path d="M12 15.200l2.600-2.200M12 13.400l-2.300-1.900" stroke="#fff" stroke-opacity=".55" stroke-width="1.200" stroke-linecap="round"/>`;
+const BIRD = `<path d="M3.200 19.500 7.600 13.800C9 10.300 12.200 8.700 15.200 9.600c2.900.900 3.700 4.100 2.200 6.700-1.500 2.500-4.900 3.500-8 2.600Z" fill="currentColor"/><circle cx="16.300" cy="7.300" r="3.100" fill="currentColor"/><path d="M19 6.200l3.200 1.300-3.200 1.200Z" fill="currentColor"/>`;
 const ICONS = {
+  flora: TREE,
+  fauna: BIRD,
   efg: `<path d="M5 19C5 10 10 5 19 5c0 9-5 14-14 14Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M5 19l8.500-8.500" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`,
-  species: `<path d="M3.200 19.500 7.600 13.800C9 10.300 12.200 8.700 15.200 9.600c2.900.900 3.700 4.100 2.200 6.700-1.500 2.500-4.900 3.500-8 2.600Z" fill="currentColor"/><circle cx="16.300" cy="7.300" r="3.100" fill="currentColor"/><path d="M19 6.200l3.200 1.300-3.200 1.200Z" fill="currentColor"/>`,
+  species: `<g transform="translate(-1.600 3.400) scale(.66)">${TREE}</g><g transform="translate(8.600 1.800) scale(.66)">${BIRD}</g>`,
   driver: `<path d="M12 4l9 15.500H3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4.500" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17" r="1.200" fill="currentColor"/>`,
   human: `<path d="M4 11.500l8-7 8 7V20H4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 20v-5h4v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>`,
   flow: `<path d="M12 3.500c-3 4-6 7.300-6 10.800a6 6 0 0 0 12 0c0-3.500-3-6.800-6-10.800Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>`,
   intervention: `<path d="M12 3.500l8.500 8.500-8.500 8.500L3.500 12Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 8.500v7M8.500 12h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`
 };
 const iconSvg = (k, size) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">${ICONS[k]}</svg>`;
+const iconKey = e => e.kind === "species" ? (e.taxon === "flora" ? "flora" : "fauna") : e.kind;
 
 /* The steps of the field report follow the seminar's lectures, one session at a time. */
 const SESSIONS = [
@@ -145,22 +157,24 @@ const INTERVENTIONS = ["New intervention", "Wildlife corridor", "Retention lands
 
 /* Shown when GBIF can't be reached. Threat status is left for the student to set. */
 const SAMPLE_SPECIES = [
-  ["Lynx lynx", "Eurasian lynx"], ["Felis silvestris", "European wildcat"], ["Castor fiber", "Eurasian beaver"],
-  ["Ciconia ciconia", "White stork"], ["Fagus sylvatica", "European beech"], ["Quercus petraea", "Sessile oak"],
-  ["Lucanus cervus", "Stag beetle"], ["Bombina variegata", "Yellow-bellied toad"]
+  ["Lynx lynx", "Eurasian lynx", "fauna"], ["Felis silvestris", "European wildcat", "fauna"], ["Castor fiber", "Eurasian beaver", "fauna"],
+  ["Ciconia ciconia", "White stork", "fauna"], ["Fagus sylvatica", "European beech", "flora"], ["Quercus petraea", "Sessile oak", "flora"],
+  ["Lucanus cervus", "Stag beetle", "fauna"], ["Bombina variegata", "Yellow-bellied toad", "fauna"]
 ];
 
 /* Groups offered in the GBIF query, with their keys in the GBIF backbone taxonomy
    (checked against api.gbif.org on 29 Nov 2026; look a key up at gbif.org/species/KEY). */
 const GBIF_GROUPS = [
-  { label: "Mammals", keys: [359] },
-  { label: "Birds", keys: [212] },
-  { label: "Amphibians", keys: [131] },
-  { label: "Reptiles", keys: [11592253, 11418114] },      // Squamata, Testudines
-  { label: "Insects", keys: [216] },
-  { label: "Vascular plants", keys: [7707728] },
-  { label: "Fungi", keys: [5] }
+  { label: "Mammals", keys: [359], taxon: "fauna" },
+  { label: "Birds", keys: [212], taxon: "fauna" },
+  { label: "Amphibians", keys: [131], taxon: "fauna" },
+  { label: "Reptiles", keys: [11592253, 11418114], taxon: "fauna" },      // Squamata, Testudines
+  { label: "Insects", keys: [216], taxon: "fauna" },
+  { label: "Vascular plants", keys: [7707728], taxon: "flora" },
+  { label: "Fungi", keys: [5], taxon: "flora" }                           // not plants, but sessile: drawn with the tree
 ];
+/* Flora or fauna for a species placed before the distinction existed. */
+const FLORA_WORDS = /\b(oak|beech|pine|spruce|fir|larch|yew|birch|alder|willow|poplar|aspen|ash|elm|lime|linden|maple|hornbeam|chestnut|walnut|hazel|holly|ivy|juniper|heather|heath|broom|gorse|grass|sedge|rush|reed|fern|moss|lichen|orchid|lily|rose|thistle|clover|daisy|poppy|violet|wort|weed|flower|tree|shrub|mushroom|fungus|bolete|cap|cypress|olive|oleander|myrtle|carob|cork|vine|thyme|rosemary|lavender|sage)s?\b/i;
 
 /* ---------- relations ---------- */
 const REL_TYPES = {

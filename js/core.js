@@ -5,16 +5,19 @@ const storeKey = () => `atlas:v3:${R.demo ? "demo" : "region"}:${R.id}`;
 
 let S;                                   // the field report (everything that gets saved)
 let P = 0;                               // selected period, 0..2
-let sel = null;                          // { t: "e" | "r", id }
-let connect = false, connectFrom = null; // connect mode
-let trace = null;                        // null | "focus" | "down" | "up"
+let sel = null;                          // { t: "e" | "r" | "g", id }: what the properties panel shows
+const msel = new Set();                  // elements selected together (shift-click or a box drawn on the background)
+let connect = false, connectFrom = null; // connect mode (key C)
+let trace = null;                        // isolate: null | "both" | "up" (what it depends on) | "down" (what it affects)
 let riskView = false, exploded = false, solo = null;
+let TT = 0;                              // the time slider, 0…2; between two periods the climate layers blend
+let SCN = SCENARIO;                      // scenario on view (label, e.g. "SSP5-8.5")
 let precMode = "summer";                 // precipitation layer: "summer" = warmest quarter, "year" = annual total
 const hiddenKinds = new Set();           // kinds switched off in the toolbar
 const filt = { type: null, status: null };   // legend filters
 const LS = {                             // layer switches and opacity (not saved with the report)
   efg: { on: true, op: 0.8 }, landcover: { on: false, op: 0.8 }, temp: { on: false, op: 0.8 }, prec: { on: false, op: 0.8 },
-  hydro: { on: true, op: 0.9 }, network: { on: true, op: 1 }
+  hydro: { on: true, op: 0.9 }, network: { on: true, op: 1 }, base: { on: true, op: 1 }
 };
 
 const $ = s => document.querySelector(s);
@@ -28,15 +31,24 @@ const plural = (n, w, many) => `${n} ${n === 1 ? w : many || w + "s"}`;
 
 /* ---------- report structure ---------- */
 function blankReport() {
-  return { app: "transitions-atlas", version: 2, scenario: SCENARIO, periods: PER, author: R.student || "",
+  return { app: "transitions-atlas", version: 3, scenario: SCN, periods: PER, author: "",
            region: { id: R.id, name: R.name, bbox: R.bbox ? R.bbox.slice() : null },
-           custom: { driver: [], human: [], flow: [], intervention: [] }, entities: [], relations: [] };
+           custom: { driver: [], human: [], flow: [], intervention: [] }, entities: [], relations: [], groups: [] };
 }
+/* Flora or fauna: from the GBIF group the species came from, else from its common name. */
+function guessTaxon(e) {
+  const grp = R && R.species && R.species.groups.find(g => (g.species || []).some(x => x.name === e.code));
+  if (grp) { const g = GBIF_GROUPS.find(x => x.label === grp.label); if (g) return g.taxon; }
+  const s = SAMPLE_SPECIES.find(x => x[0] === e.code); if (s) return s[2];
+  return FLORA_WORDS.test(e.label || "") ? "flora" : "fauna";
+}
+const GROUP_COLORS = ["#2f7fc1", "#d9583b", "#2e8b57", "#b5179e", "#c79a1e", "#5f6368"];
 /* Accepts older files and anything hand-edited; drops what it can't understand. */
 function migrate(d) {
   d = d || {};
   const out = blankReport();
   out.author = d.author || out.author;
+  if (SCENARIOS.some(x => x.label === d.scenario)) out.scenario = d.scenario;
   for (const k in out.custom) if (d.custom && Array.isArray(d.custom[k])) out.custom[k] = d.custom[k].filter(x => typeof x === "string" && x.trim()).map(x => x.trim().slice(0, 60));
   if (d.region && Array.isArray(d.region.bbox) && d.region.bbox.length === 4 && d.region.bbox.every(n => n !== null && n !== "" && isFinite(+n))) out.region.bbox = d.region.bbox.map(Number);
   out.entities = (d.entities || []).filter(e => e && KINDS[e.kind]).map(e => ({
@@ -45,7 +57,8 @@ function migrate(d) {
     states: Array.isArray(e.states) && e.states.length === 3 ? e.states.map(s => STATES.includes(s) ? s : "present") : ["present", "present", "present"],
     note: e.note || "", memo: e.memo || "", src: e.src || "", vuln: [1, 2, 3].includes(+e.vuln) ? +e.vuln : 2,
     rl: e.rl && RED_LIST[e.rl.code] ? { code: e.rl.code, scope: RL_SCOPES[e.rl.scope] ? e.rl.scope : "own", src: e.rl.src || "" } : null,
-    gbifKey: e.gbifKey || null, cls: e.cls || null, regional: !!e.regional, env: e.env || null
+    gbifKey: e.gbifKey || null, cls: e.cls || null, regional: !!e.regional, env: e.env || null,
+    taxon: e.kind !== "species" ? undefined : ["flora", "fauna"].includes(e.taxon) ? e.taxon : guessTaxon(e)
   }));
   const ids = new Set(out.entities.map(e => e.id));
   out.relations = (d.relations || []).filter(r => r && ids.has(r.from) && ids.has(r.to) && REL_TYPES[r.type]).map(r => ({
@@ -54,6 +67,12 @@ function migrate(d) {
        : (Array.isArray(r.periods) ? r.periods : [true, true, true]).map(b => b ? 2 : 0),
     because: r.because || "", src: r.src || ""
   }));
+  const taken = new Set();                        // an element belongs to one group at most
+  out.groups = (d.groups || []).filter(g => g && Array.isArray(g.ids)).map(g => ({
+    id: g.id || uid("g"), name: String(g.name || "Group").slice(0, 60),
+    color: GROUP_COLORS.includes(g.color) ? g.color : GROUP_COLORS[0],
+    ids: g.ids.filter(id => ids.has(id) && !taken.has(id) && taken.add(id))
+  })).filter(g => g.ids.length);
   return out;
 }
 
@@ -75,7 +94,7 @@ function save(typing) {
 function undo() {
   if (!undoStack.length) return;
   S = JSON.parse(undoStack.pop()); lastJSON = JSON.stringify(S); lastPush = 0; persist();
-  sel = null; trace = null; renderAll();
+  sel = null; msel.clear(); trace = null; renderAll();
 }
 /* Your own region starts empty. The demo starts with its example report, and keeps its own separate copy. */
 function loadReport() {
@@ -88,7 +107,7 @@ function loadReport() {
   S = migrate(d && d.entities ? d : (R.demo ? window.ATLAS_DEMO : null));
   lastJSON = JSON.stringify(S); undoStack.length = 0; lastPush = 0;
 }
-function replaceReport(d) { undoStack.push(lastJSON); S = migrate(d); lastJSON = JSON.stringify(S); persist(); sel = null; trace = null; renderAll(); }
+function replaceReport(d) { undoStack.push(lastJSON); S = migrate(d); lastJSON = JSON.stringify(S); persist(); sel = null; msel.clear(); trace = null; renderAll(); }
 
 /* ---------- hidden value sheets ----------
    One image per variable, rendered with the same camera as the layers. A pixel stores numbers, not colours:

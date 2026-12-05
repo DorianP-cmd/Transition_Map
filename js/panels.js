@@ -1,4 +1,4 @@
-/* Transitions Atlas — side panels: library (with GBIF), layers, progress, inspector, field report */
+/* Transitions Atlas — side panels: library (with GBIF), layers, progress, properties, field report */
 
 /* ================= LIBRARY ================= */
 let libKind = "efg";
@@ -16,6 +16,25 @@ function libItem(html, payload, onRemove) {
     d.appendChild(x);
   }
   return d;
+}
+/* What of this kind is already on the block: click to select it there, × to take it off the block. */
+function placedList(box, kind) {
+  const list = S.entities.filter(e => e.kind === kind);
+  if (!list.length) return;
+  const h = document.createElement("div"); h.className = "libhead"; h.textContent = `On the block · ${list.length}`; box.appendChild(h);
+  for (const e of list) {
+    const d = document.createElement("div");
+    const on = (sel && sel.t === "e" && sel.id === e.id) || (sel && sel.t === "m" && msel.has(e.id));
+    d.className = "item placed" + (on ? " on" : "");
+    d.innerHTML = `<span class="ico" style="background:${KINDS[kind].c}">${iconSvg(iconKey(e), 12)}</span><span class="nm">${e.kind === "species" ? `<i>${esc(e.code)}</i>` : e.code ? `<b>${esc(e.code)}</b> ${esc(e.label)}` : esc(e.label)}</span><span class="pst">${esc(e.states[P])}</span>`;
+    d.title = "Select it on the block";
+    d.onclick = () => { hiddenKinds.delete(kind); select({ t: "e", id: e.id }); buildLib(); };
+    const x = document.createElement("button");
+    x.className = "rm"; x.textContent = "×"; x.title = "Take it off the block, with its relations (Undo brings it back)";
+    x.onclick = ev => { ev.stopPropagation(); removeElements([e.id]); save(); if (sel && (sel.id === e.id || sel.t === "m")) select(null); else render(); buildLib(); };
+    d.appendChild(x);
+    box.appendChild(d);
+  }
 }
 /* Ecosystems and species are given (IUCN, GBIF). Hazards, human assets, flows and interventions can also be your own. */
 const CUSTOM_KINDS = { driver: "hazard", human: "human asset", flow: "flow", intervention: "intervention" };
@@ -49,6 +68,8 @@ function buildLib() {
   box.innerHTML = "";
   $("#q").placeholder = libKind === "species" ? "Filter the list" : "Search " + KINDS[libKind].label.toLowerCase();
   $("#gbifBox").classList.toggle("hidden", libKind !== "species");
+  placedList(box, libKind);
+  const start = box.children.length;
 
   if (libKind === "efg") {
     for (const b of EFG_BIOMES.filter(x => !efgBiome || x.code === efgBiome)) {
@@ -82,11 +103,11 @@ function buildLib() {
     for (const l of own) box.appendChild(libItem(
       `<span class="dot" style="background:${KINDS[kind].c}"></span><span class="nm">${esc(l)}</span>`, { kind, label: l },
       () => { S.custom[kind] = S.custom[kind].filter(x => x !== l); save(); buildLib(); }));
-    if (own.length) head("Presets");
+    head("Presets");
     for (const l of list.filter(hit)) box.appendChild(libItem(
       `<span class="dot" style="background:${KINDS[kind].c}"></span><span class="nm">${esc(l)}</span>`, { kind, label: l }));
   }
-  if (!box.children.length) box.innerHTML = `<p class="empty">Nothing matches.</p>`;
+  if (box.children.length === start) box.insertAdjacentHTML("beforeend", `<p class="empty">Nothing matches.</p>`);
 }
 
 /* ---------- species ----------
@@ -144,12 +165,13 @@ async function gbifSpecies(key, count) {
   }
   const best = Object.values(tally).sort((a, b) => b.n - a.n)[0];
   const item = { key, name: sp.canonicalName || sp.species || sp.scientificName, common: best ? best.label.replace(/^./, c => c.toUpperCase()) : "",
-                 group: sp.class || sp.order || sp.phylum || sp.kingdom || "", rl: rl && RED_LIST[rl.code] ? rl.code : null };
+                 group: sp.class || sp.order || sp.phylum || sp.kingdom || "", rl: rl && RED_LIST[rl.code] ? rl.code : null,
+                 taxon: sp.kingdom === "Animalia" ? "fauna" : sp.kingdom ? "flora" : null };
   gcache["s" + key] = item;
   return Object.assign({}, item, { count });
 }
 async function gbifQuery() {
-  if (!S.region.bbox) return status("Enter the block coordinates under Progress first");
+  if (!S.region.bbox) return status("This region has no coordinates, so GBIF can't be asked");
   const g = GBIF_GROUPS[gbif.group], [la0, la1, lo0, lo1] = S.region.bbox;
   gbif.state = "loading"; gbif.err = ""; gbif.live = true; buildLib();
   try {
@@ -180,15 +202,13 @@ async function gbifAddByName(name) {
   finally { $("#gbifName").disabled = false; }
 }
 function buildGbifBox() {
-  const b = S.region.bbox, own = !!R.species;
-  const where = b ? `${b[0].toFixed(2)}–${b[1].toFixed(2)}° N · ${b[2].toFixed(2)}–${b[3].toFixed(2)}° E` : "No coordinates yet. Enter them under Progress.";
+  const own = !!R.species;
   $("#gbifBox").innerHTML = `
-    <div class="gb-t">Recorded in this block <a href="https://www.gbif.org" target="_blank" rel="noopener">GBIF</a></div>
+    <div class="gb-t">Recorded in this block</div>
     <div class="gb-row"><select id="gbifGroup">${GBIF_GROUPS.map((g, i) => `<option value="${i}" ${i === gbif.group ? "selected" : ""}>${g.label}</option>`).join("")}</select>
       <button class="btn ${own ? "" : "dark"}" id="gbifGo" title="${own ? "Ask GBIF again, now" : "Ask GBIF for the species recorded inside this block"}">${own ? "Live" : "Query"}</button></div>
     <label class="gb-chk"><input type="checkbox" id="gbifThr" ${gbif.threatened ? "checked" : ""}> Threatened only (VU, EN, CR)</label>
-    <div class="gb-row"><input id="gbifName" placeholder="Add by scientific name"><button class="btn" id="gbifAdd">Add</button></div>
-    <div class="gb-meta">${where}</div>`;
+    <div class="gb-row"><input id="gbifName" placeholder="Add by scientific name"><button class="btn" id="gbifAdd">Add</button></div>`;
   $("#gbifGroup").onchange = ev => { gbif.group = +ev.target.value; if (own) gbifShow(false); };
   $("#gbifThr").onchange = ev => { gbif.threatened = ev.target.checked; if (own) gbifShow(false); };
   $("#gbifGo").onclick = () => gbifShow(true);
@@ -203,32 +223,36 @@ function buildSpeciesList(hit) {
   if (gbif.state === "loading") return note("Asking GBIF…");
   if (gbif.state === "done") {
     if (!gbif.items.length) return note(gbif.threatened ? "No threatened species of this group are listed for the block." : "GBIF has no records for this group inside the block.");
-    for (const it of gbif.items.filter(it => hit(it.name + " " + it.common))) box.appendChild(libItem(
-      `<span class="dot round" style="background:${KINDS.species.c}"></span><span class="nm"><i>${esc(it.name)}</i><br><span class="sub">${esc(it.common || it.group)}${it.count != null ? " · " + it.count.toLocaleString("en") + " records" : ""}</span></span>${badge(it.rl)}`,
-      { kind: "species", code: it.name, label: it.common || it.group, gbifKey: it.key, rl: it.rl ? { code: it.rl, scope: "global", src: "IUCN Red List category, via GBIF" } : null }));
-    note((gbif.live || !R.species ? "" : `List from the region package, GBIF ${esc(R.species.fetched || "")}. `) + "Most-recorded species first. Records show where people looked, not everything that lives here.");
+    const tx = GBIF_GROUPS[gbif.group].taxon;
+    for (const it of gbif.items.filter(it => hit(it.name + " " + it.common))) {
+      const taxon = it.taxon || tx;
+      box.appendChild(libItem(
+        `<span class="ico" style="background:${KINDS.species.c}">${iconSvg(taxon, 12)}</span><span class="nm"><i>${esc(it.name)}</i><br><span class="sub">${esc(it.common || it.group)}${it.count != null ? " · " + it.count.toLocaleString("en") + " records" : ""}</span></span>${badge(it.rl)}`,
+        { kind: "species", taxon, code: it.name, label: it.common || it.group, gbifKey: it.key, rl: it.rl ? { code: it.rl, scope: "global", src: "IUCN Red List category, via GBIF" } : null }));
+    }
     return;
   }
-  if (gbif.state === "error") note(`<span class="warn">Couldn't reach GBIF (${esc(gbif.err)}).</span> You can still use the starter list.`);
-  else note("Choose a group and press Query to list the species recorded inside this block.");
+  if (gbif.state === "error") note(`<span class="warn">Couldn't reach GBIF (${esc(gbif.err)}).</span>`);
+  else note("Choose a group and press Query.");
   const head = document.createElement("div"); head.className = "libhead"; head.textContent = "Starter list"; box.appendChild(head);
   for (const s of SAMPLE_SPECIES.filter(s => hit(s[0] + " " + s[1]))) box.appendChild(libItem(
-    `<span class="dot round" style="background:${KINDS.species.c}"></span><span class="nm"><i>${s[0]}</i><br><span class="sub">${s[1]}</span></span>`,
-    { kind: "species", code: s[0], label: s[1] }));
+    `<span class="ico" style="background:${KINDS.species.c}">${iconSvg(s[2], 12)}</span><span class="nm"><i>${s[0]}</i><br><span class="sub">${s[1]}</span></span>`,
+    { kind: "species", taxon: s[2], code: s[0], label: s[1] }));
 }
 
 /* ================= LAYERS ================= */
 const LAYER_META = {
-  efg:       { name: "Ecosystems",    cls: "b-inf",  badge: "IUCN groups · first guess, check it" },
-  landcover: { name: "Vegetation",    cls: "b-obs",  badge: "Observed · today" },
-  temp:      { name: "Temperature",   cls: "b-proj", badge: "Projected · three periods" },
-  prec:      { name: "Precipitation", cls: "b-proj", badge: "Projected · three periods" },
-  hydro:     { name: "Hydrology",     cls: "b-obs",  badge: "Observed · today" },
-  network:   { name: "Your network",  cls: "b-inf",  badge: "Your inference and proposals" }
+  efg:       { name: "Ecosystems",    cls: "b-inf",  badge: "IUCN groups · inferred" },
+  landcover: { name: "Vegetation",    cls: "b-obs",  badge: "Observed" },
+  temp:      { name: "Temperature",   cls: "b-proj", badge: "Projected" },
+  prec:      { name: "Precipitation", cls: "b-proj", badge: "Projected" },
+  hydro:     { name: "Hydrology",     cls: "b-obs",  badge: "Observed" },
+  base:      { name: "Terrain",       cls: "b-obs",  badge: "Base render" },
+  network:   { name: "Your network",  cls: "b-inf",  badge: "Your elements and relations" }
 };
 function buildLayers() {
   const rampOf = sc => `<div class="ramp" style="background:linear-gradient(90deg,${sc.ramp.map(([t, c]) => `rgb(${c.join(",")}) ${Math.round(t * 100)}%`).join(",")})"></div>
-    <div class="rampl"><span>${sc.min} ${sc.unit || "°C"}</span><span>fixed scale</span><span>${sc.max} ${sc.unit || "°C"}</span></div>`;
+    <div class="rampl"><span>${sc.min} ${sc.unit || "°C"}</span><span>${sc.max} ${sc.unit || "°C"}</span></div>`;
   const lcLegend = () => {
     const cl = R.landcover.map((c, i) => Object.assign({ i }, c)).filter(c => c.i > 0 && c.name && c.color && (c.share == null || c.share >= 0.3)).sort((x, y) => (y.share || 0) - (x.share || 0));
     return cl.length ? `<div class="lcleg">${cl.map(c => `<span title="${c.share != null ? c.share + " % of the block" : ""}"><i style="background:rgb(${c.color.join(",")})"></i>${esc(c.name)}</span>`).join("")}</div>` : "";
@@ -239,59 +263,44 @@ function buildLayers() {
   };
   const precBox = () => {
     const both = R.layers.prec.some(Boolean) && R.layers.precs.some(Boolean), now = precNow(), sc = now === "precs" ? R.precsScale : R.precScale;
-    return (both ? `<div class="seg mini" id="precSeg"><button data-m="summer" class="${now === "precs" ? "on" : ""}" title="Rain in the warmest three months: this is where the projection changes most">Summer</button><button data-m="year" class="${now === "prec" ? "on" : ""}" title="Rain per year: changes little under ${SCENARIO} in most of Europe">Whole year</button></div>` : "") + (sc ? rampOf(sc) : "");
+    return (both ? `<div class="seg mini" id="precSeg"><button data-m="summer" class="${now === "precs" ? "on" : ""}" title="Rain in the warmest three months">Summer</button><button data-m="year" class="${now === "prec" ? "on" : ""}" title="Rain per year">Whole year</button></div>` : "") + (sc ? rampOf(sc) : "");
   };
+  const order = ["efg", "landcover", "temp", "prec", "hydro", "base", "network"];
   $("#layerList").innerHTML = `
     <div class="exrow"><span>Exploded view</span><button class="sw ${exploded ? "on" : ""}" id="swEx" aria-label="Exploded view"></button></div>` +
-    Object.keys(LAYER_META).filter(k => hasLayer(k) && !(exploded && k === "network")).map(k => {
+    order.filter(k => hasLayer(k) && !(exploded && k === "network")).map(k => {
       const m = LAYER_META[k], s = LS[k], on = layerOn(k);
       return `<div class="layer ${on ? "" : "is-off"}" data-k="${k}">
-        <div class="top"><input type="checkbox" ${s.on ? "checked" : ""} aria-label="Show ${m.name}"><span class="name">${m.name}</span>
-          <button class="solo ${solo === k ? "on" : ""}" title="Show only this layer">Solo</button></div>
-        <div class="lmeta"><span class="badge ${m.cls}">${m.badge}</span></div>
+        <div class="top"><input type="checkbox" ${s.on ? "checked" : ""} aria-label="Show ${m.name}"><span class="name">${m.name}</span><span class="badge ${m.cls}">${m.badge}</span></div>
         ${k === "temp" ? rampOf(R.tempScale) : ""}${k === "prec" ? precBox() : ""}${k === "landcover" ? lcLegend() : ""}${k === "efg" ? efgLegend() : ""}
         <div class="slider"><input type="range" min="0" max="100" value="${Math.round(s.op * 100)}" aria-label="Opacity of ${m.name}"><span>${Math.round(s.op * 100)}%</span></div></div>`;
-    }).join("") +
-    `<p class="empty" style="margin-top:12px"><button class="linkbtn" id="laySrc">Where the layers come from</button></p>`;
+    }).join("");
   $("#swEx").onclick = () => setExploded(!exploded);
-  $("#laySrc").onclick = openSources;
   $$("#precSeg button").forEach(b => b.onclick = () => { precMode = b.dataset.m; buildLayers(); applyLayers(); });
   $$("#layerList .layer").forEach(d => {
     const k = d.dataset.k, s = LS[k];
     d.querySelector("input[type=checkbox]").onchange = ev => {
-      s.on = ev.target.checked; if (solo) solo = null;
+      s.on = ev.target.checked;
       /* ecosystems, vegetation, temperature and precipitation each colour the whole block, so on the flat block one shows at a time */
       if (s.on && !exploded && SURFACE.includes(k)) SURFACE.filter(c => c !== k).forEach(c => LS[c].on = false);
+      if (s.on && mapHidden && k !== "network") { mapHidden = false; toolbar(); }
       buildLayers(); applyLayers();
     };
-    d.querySelector(".solo").onclick = () => { solo = solo === k ? null : k; buildLayers(); applyLayers(); };
     d.querySelector("input[type=range]").oninput = ev => { s.op = ev.target.value / 100; d.querySelector(".slider span").textContent = ev.target.value + "%"; applyLayers(); };
   });
 }
 
 /* ================= PROGRESS ================= */
 function buildProgress() {
-  const steps = progress(), iss = issues(), need = iss.filter(i => i.need), hint = iss.filter(i => !i.need);
-  const b = S.region.bbox || ["", "", "", ""];
-  const li = i => `<button class="issue" data-t="${i.sel.t}" data-id="${i.sel.id}">${esc(i.text)}</button>`;
+  const steps = progress();
   $("#paneProgress").innerHTML = `
-    <div class="field"><label>Author</label><input id="author" value="${esc(S.author)}" placeholder="Your name"></div>
-    <div class="libhead">Sessions</div>
-    <div class="steps">${steps.map(s => `<div class="step ${s.ok ? "ok" : ""}"><span class="n">${s.ok ? "✓" : s.n}</span><div><div class="st">${esc(s.t)}</div><div class="stask">${esc(s.task)}</div><div class="sd">${s.d}</div></div></div>`).join("")}</div>
-    <div class="libhead">To resolve · ${need.length}</div>
-    ${need.length ? need.map(li).join("") : `<p class="empty">Nothing open.</p>`}
-    ${hint.length ? `<div class="libhead">Worth a look · ${hint.length}</div>${hint.map(li).join("")}` : ""}
-    <details class="regionbox"><summary>Block coordinates (used for the GBIF query)</summary>
-      <div class="bbox"><label>Lat min<input type="number" step="0.01" data-b="0" value="${b[0]}"></label><label>Lat max<input type="number" step="0.01" data-b="1" value="${b[1]}"></label>
-      <label>Lon min<input type="number" step="0.01" data-b="2" value="${b[2]}"></label><label>Lon max<input type="number" step="0.01" data-b="3" value="${b[3]}"></label></div></details>`;
-  $("#author").oninput = ev => { S.author = ev.target.value; saveQuiet(); };
-  $$("#paneProgress .issue").forEach(x => x.onclick = () => { hiddenKinds.clear(); filt.type = filt.status = null; buildLegend(); select({ t: x.dataset.t, id: x.dataset.id }); });
-  $$("#paneProgress [data-b]").forEach(x => x.onchange = () => { const v = parseFloat(x.value); if (isFinite(v)) { if (!S.region.bbox) S.region.bbox = [null, null, null, null]; S.region.bbox[+x.dataset.b] = v; if (S.region.bbox.some(n => n === null)) return; saveQuiet(); buildGbifBox(); } });
+    <div class="libhead" style="margin-top:2px">Sessions</div>
+    <div class="steps">${steps.map(s => `<div class="step ${s.ok ? "ok" : ""}"><span class="n">${s.ok ? "✓" : s.n}</span><div><div class="st">${esc(s.t)}</div><div class="stask">${esc(s.task)}</div><div class="sd">${s.d}</div></div></div>`).join("")}</div>`;
 }
 /* Saves without rebuilding the panel the user is typing in. */
 function saveQuiet() { const f = refreshChrome; refreshChrome = footer; save(true); refreshChrome = f; }
 
-/* ================= INSPECTOR ================= */
+/* ================= PROPERTIES ================= */
 function readoutBox(e) {
   const v = sample(e.x, e.y);
   if (!v) return Object.keys(VAL).length ? `<div class="box"><div class="t">At this location</div><div class="small dimtxt">Place it on the terrain to read the local values.</div></div>` : "";
@@ -299,15 +308,14 @@ function readoutBox(e) {
   const grid = v.t || v.pa ? `<div class="rgrid"><div></div>${PER.map((p, i) => `<div class="rh ${i === P ? "on" : ""}">${p}</div>`).join("")}
       ${row("Temperature", v.t, x => x.toFixed(1) + " °C")}${row("Rainfall", v.pa, x => Math.round(x) + " mm")}</div>` : "";
   const facts = [v.efg ? `IUCN first guess: <b>${esc(v.efg.code)}</b>` : "", v.lc ? esc(v.lc) : "", v.flood ? "valley floor by water" : "", v.elev != null ? `about ${Math.round(v.elev)}&nbsp;m` : ""].filter(Boolean).join(" · ");
-  return `<div class="box"><div class="t">At this location</div>${grid}
-    ${facts ? `<div class="small dimtxt" style="margin-top:7px">${facts}</div>` : ""}
-    <div class="src">${esc(R.sources.readout)}</div></div>`;
+  return `<div class="box"><div class="t">At this location · ${esc(SCN)}</div>${grid}
+    ${facts ? `<div class="small dimtxt" style="margin-top:7px">${facts}</div>` : ""}</div>`;
 }
 let ccOpen = null;   // climate check opened or closed by hand (null = open only when something is flagged)
 function climateBox(e) {
   const ck = climateCheck(e);
   if (!ck) return "";
-  if (ck.kind === "managed") return `<div class="box"><div class="t">Climate check</div><div class="small">Human-managed. It changes through decisions (irrigation, crop choice, abandonment), not through climate thresholds. Which driver would change it?</div></div>`;
+  if (ck.kind === "managed") return `<div class="box"><div class="t">Climate check</div><div class="small">Human-managed: it changes through decisions (irrigation, crop choice, abandonment) more than through climate. Which driver would change it?</div></div>`;
   if (ck.kind === "water") return `<div class="box"><div class="t">Climate check</div><div class="small">Depends on its water regime more than on climate alone. Link it to hydrology and to drivers.</div></div>`;
   const per = [0, 1, 2].map(i => `<span class="${ck.out[i] ? "viol" : ""} ${i === P ? "cur" : ""}">${PER[i]}: ${!presentAt(e, i) ? "not present" : ck.out[i] ? (ck.kind === "range" ? ck.why[i] : "below threshold") : "inside"}</span>`).join("<br>");
   let viz;
@@ -325,15 +333,14 @@ function climateBox(e) {
     viz = `<div class="tv" style="margin:4px 0 6px">${ck.v.ps.map((p, i) => `<div><div class="v" style="color:${ck.out[i] ? "#6a4fb3" : "#161616"}">${Math.round(p)}</div><div class="p">${PER[i]}</div></div>`).join("")}</div><div class="src" style="margin:0 0 6px">Summer rainfall in mm · permanent flow needs about ${ck.sm.min} mm</div>`;
   }
   const sug = ck.first < 0 ? ""
-    : `<div class="small" style="margin-top:8px">${ck.kind === "summer" ? `Permanent flow is in doubt from ${PER[ck.first]}. It may become:` : `Leaves its range in ${PER[ck.first]}.${ck.cands.length ? " Groups that fit the new climate:" : " No group in the list fits. Argue it yourself."}`}</div><div class="row" style="margin-top:6px">${ck.cands.map(c => `<button class="btn" data-tr="${c}">→ ${c}</button>`).join("")}</div>`;
-  const edit = ck.kind === "range" ? `<details class="rng"><summary>Climate range · teaching default, replace with a source</summary>
+    : `<div class="small" style="margin-top:8px">${ck.kind === "summer" ? `Permanent flow is in doubt from ${PER[ck.first]}. It may become:` : `Leaves its range in ${PER[ck.first]}.${ck.cands.length ? " Groups that fit the new climate:" : " No group in the list fits."}`}</div><div class="row" style="margin-top:6px">${ck.cands.map(c => `<button class="btn" data-tr="${c}">→ ${c}</button>`).join("")}</div>`;
+  const edit = ck.kind === "range" ? `<details class="rng"><summary>Climate range</summary>
       <div class="rng-g"><input type="number" data-ev="t0" value="${ck.env.t[0]}" aria-label="Minimum °C"><input type="number" data-ev="t1" value="${ck.env.t[1]}" aria-label="Maximum °C"><span>°C</span>
       <input type="number" data-ev="p0" value="${ck.env.p[0]}" aria-label="Minimum mm"><input type="number" data-ev="p1" value="${ck.env.p[1]}" aria-label="Maximum mm"><span>mm</span></div>
       <input id="envSrc" placeholder="Source for this range" value="${esc((e.env && e.env.src) || "")}"></details>` : "";
   const open = ccOpen === null ? ck.first >= 0 : ccOpen;
   const head = ck.first < 0 ? "inside its range" : `<span class="viol">${ck.kind === "range" ? "leaves its range in" : "flow in doubt from"} ${PER[ck.first]}</span>`;
-  return `<details class="box cc" ${open ? "open" : ""}><summary><span class="t">Climate check</span> · ${head}</summary>${viz}<div class="perlist">${per}</div>${sug}${edit}
-    <div class="src">Leaving the range means pressure, not automatic replacement. Consider time lag, soil, disturbance and management.</div></details>`;
+  return `<details class="box cc" ${open ? "open" : ""}><summary><span class="t">Climate check</span> · ${head}</summary>${viz}<div class="perlist">${per}</div>${sug}${edit}</details>`;
 }
 /* Risk is always shown for what can be at risk: ecosystems, species, human assets and flows.
    It is not typed in: it follows from the "threatens" and "mitigates" arrows and the vulnerability rated here. */
@@ -358,14 +365,8 @@ function transitionTo(e, code, k) {
   for (let i = k; i < 3; i++) if (e.states[i] === "present") e.states[i] = "declining";
   const v = sample(e.x, e.y);
   S.relations.push({ id: uid("r"), from: e.id, to: n.id, type: "transitions", status: "inferred", int: [0, 1, 2].map(i => i >= k ? 2 : 0), src: "",
-    because: v ? `Outside the ${e.code} range in ${PER[k]} (${v.t[k].toFixed(1)} °C, ${Math.round(v.pa[k])} mm). Check time lag, soil and management.` : "" });
+    because: v ? `Outside the ${e.code} range in ${PER[k]} (${v.t[k].toFixed(1)} °C, ${Math.round(v.pa[k])} mm).` : "" });
   save(); select({ t: "e", id: n.id });
-}
-function relList(e) {
-  const rows = S.relations.filter(r => r.from === e.id || r.to === e.id);
-  if (!rows.length) return `<p class="empty">No relations yet. Drag from one of its dots to another element.</p>`;
-  return rows.map(r => { const out = r.from === e.id, o = byId(out ? r.to : r.from);
-    return `<button class="rrow ${relActiveAt(r, P) ? "" : "off"}" data-r="${r.id}"><i style="background:${REL_TYPES[r.type].c}"></i>${out ? REL_TYPES[r.type].label + " " : ""}<b>${esc(nameOf(o))}</b>${out ? "" : " " + REL_TYPES[r.type].label + " this"}</button>`; }).join("");
 }
 function inspector() {
   const box = $("#inspector");
@@ -373,22 +374,27 @@ function inspector() {
     box.innerHTML = `<h2>Start here</h2>
       <ol class="how"><li>Drag elements from the library onto the block.</li>
       <li>Hover an element and drag from one of its dots to another element to connect them. Say why.</li>
-      <li>Switch the period and set what changes.</li>
-      <li>Add your intervention and see what it affects.</li></ol>`;
+      <li>Move the time slider and set what changes.</li>
+      <li>Add your intervention and see what it affects.</li></ol>
+      <div class="keys"><div><b>Shift</b>-click or draw a box</div><div>select several</div><div><b>Space</b> + drag</div><div>move the view</div><div><b>Delete</b></div><div>remove what is selected</div><div><b>Ctrl Z</b></div><div>undo</div></div>`;
     return;
   }
+  if (sel.t === "m") return multiPanel(box);
+  if (sel.t === "g") return groupPanel(box);
   if (sel.t === "e") {
     const e = byId(sel.id);
     if (!e) { sel = null; return inspector(); }
     const title = e.kind === "species" ? `<i>${esc(e.code)}</i>` : esc(nameOf(e));
     const sub = KINDS[e.kind].one + (e.code ? " · " + esc(e.label) : "") + (e.cls ? " · " + esc(e.cls) : "");
+    const grp = groupOf(e.id);
+    const taxon = e.kind !== "species" ? "" : `<div class="seg mini taxon" id="iTaxon"><button data-t="flora" class="${e.taxon === "flora" ? "on" : ""}">${iconSvg("flora", 12)} Flora</button><button data-t="fauna" class="${e.taxon !== "flora" ? "on" : ""}">${iconSvg("fauna", 12)} Fauna</button></div>`;
     const rlBox = e.kind !== "species" ? "" : `<div class="box"><div class="t">Threat status</div>
         <div class="rlrow"><select id="rlCode"><option value="">Not set</option>${Object.keys(RED_LIST).map(c => `<option value="${c}" ${e.rl && e.rl.code === c ? "selected" : ""}>${c} · ${RED_LIST[c].name}</option>`).join("")}</select></div>
         <div class="field" style="margin:8px 0 0"><label>Which list?</label><select id="rlScope">${Object.keys(RL_SCOPES).map(s => `<option value="${s}" ${e.rl && e.rl.scope === s ? "selected" : ""}>${RL_SCOPES[s]}</option>`).join("")}</select></div>
         <div class="field" style="margin:8px 0 0"><label>Source</label><input id="rlSrc" value="${esc(e.rl ? e.rl.src : "")}" placeholder="e.g. national red list, year"></div>
         <div class="links">${e.gbifKey ? `<a href="https://www.gbif.org/species/${e.gbifKey}" target="_blank" rel="noopener">GBIF page</a>` : ""}<a href="https://www.iucnredlist.org/search?query=${encodeURIComponent(e.code)}" target="_blank" rel="noopener">IUCN Red List</a></div></div>`;
-    box.innerHTML = `<h2>${title}</h2><div class="kind">${sub}</div>
-      ${rlBox}
+    box.innerHTML = `<h2>${title}</h2><div class="kind">${sub}${grp ? ` · <button class="linkbtn" id="iGrp">${esc(grp.name)}</button>` : ""}</div>
+      ${taxon}${rlBox}
       ${e.kind === "driver" || e.kind === "flow" ? "" : readoutBox(e)}
       ${climateBox(e)}
       ${riskBox(e)}
@@ -396,17 +402,14 @@ function inspector() {
       ${e.code ? "" : `<div class="field"><label>Name</label><input id="iName" value="${esc(e.label)}"></div>`}
       <div class="field"><label>${e.kind === "intervention" ? "What does it do, and how?" : e.kind === "driver" ? "How does it show here?" : "Why this state?"}</label><textarea id="iNote" placeholder="Your reasoning">${esc(e.note)}</textarea></div>
       <div class="field"><label>Source</label><input id="iSrc" value="${esc(e.src)}" placeholder="Where does this come from?"></div>
-      <div class="field"><label>Notes</label><textarea id="iMemo" placeholder="Anything else: thoughts, further sources, open questions. Appears in the field report.">${esc(e.memo)}</textarea></div>
-      <div class="libhead">Relations</div><div class="rlist">${relList(e)}</div>
-      <div class="row" style="margin-top:12px"><button class="btn" id="iConn">Connect from here</button><button class="btn danger" id="iDel">Delete</button></div>`;
-    $$("#inspector .st3 select").forEach(s => s.onchange = ev => { e.states[+s.dataset.i] = ev.target.value; save(); render(); inspector(); });
+      <div class="field"><label>Notes</label><textarea id="iMemo" placeholder="Thoughts, further sources, open questions">${esc(e.memo)}</textarea></div>`;
+    $$("#inspector .st3 select").forEach(s => s.onchange = ev => { setState(e, +s.dataset.i, ev.target.value); });
     const n = $("#iName"); if (n) n.oninput = ev => { e.label = ev.target.value; save(true); render(); };
     $("#iNote").oninput = ev => { e.note = ev.target.value; save(true); };
     $("#iSrc").oninput = ev => { e.src = ev.target.value; save(true); };
     $("#iMemo").oninput = ev => { e.memo = ev.target.value; save(true); };
-    $("#iConn").onclick = () => setConnect(true, e.id);
-    $("#iDel").onclick = deleteSelected;
-    $$("#inspector .rrow").forEach(b => b.onclick = () => select({ t: "r", id: b.dataset.r }));
+    const ig = $("#iGrp"); if (ig) ig.onclick = () => select({ t: "g", id: grp.id });
+    $$("#iTaxon button").forEach(b => b.onclick = () => { e.taxon = b.dataset.t; save(); render(); inspector(); buildLib(); });
     const cc = $("#inspector .cc"); if (cc) cc.addEventListener("toggle", () => { ccOpen = cc.open; });
     $$("#inspector [data-tr]").forEach(b => b.onclick = () => transitionTo(e, b.dataset.tr, climateCheck(e).first));
     $$("#inspector [data-ev]").forEach(inp => inp.onchange = () => { const en = JSON.parse(JSON.stringify(rangeOf(e))), k = inp.dataset.ev, v = +inp.value; (k[0] === "t" ? en.t : en.p)[+k[1]] = v; en.src = (e.env && e.env.src) || ""; e.env = en; save(); render(); inspector(); const d = $("#inspector .rng"); if (d) d.open = true; });
@@ -440,31 +443,61 @@ function inspector() {
     $("#rD").onclick = deleteSelected;
   }
 }
+/* A state set to "lost" in the period on view also ends the game, briefly (see failedState in main.js). */
+function setState(e, i, v) {
+  const was = e.states[i];
+  e.states[i] = v; save(); render(); inspector(); buildLib();
+  if (v === "lost" && was !== "lost" && i === P) failedState([e], true);
+}
+function multiPanel(box) {
+  const list = [...msel].map(byId).filter(Boolean);
+  box.innerHTML = `<h2>${list.length} elements</h2><div class="kind">Drag one of them to move them all</div>
+    <div class="mlist">${list.map(e => `<button class="rrow" data-id="${e.id}"><i style="background:${KINDS[e.kind].c}"></i>${e.kind === "species" ? `<i class="sp">${esc(e.code)}</i>` : esc(nameOf(e))}</button>`).join("")}</div>
+    <div class="row" style="margin-top:14px"><button class="btn dark" id="mGroup">Group</button><button class="btn danger" id="mDel">Delete ${list.length}</button></div>`;
+  $$("#inspector .mlist .rrow").forEach(b => b.onclick = () => { msel.clear(); select({ t: "e", id: b.dataset.id }); });
+  $("#mGroup").onclick = () => makeGroup(list.map(e => e.id));
+  $("#mDel").onclick = deleteSelected;
+}
+function groupPanel(box) {
+  const gr = S.groups.find(g => g.id === sel.id);
+  if (!gr) { sel = null; return inspector(); }
+  box.innerHTML = `<h2>${esc(gr.name)}</h2><div class="kind">Group · ${plural(gr.ids.length, "element")}</div>
+    <div class="field"><label>Name</label><input id="gName" maxlength="60" value="${esc(gr.name)}"></div>
+    <div class="field"><label>Colour</label><div class="swatches">${GROUP_COLORS.map(c => `<button data-c="${c}" class="${c === gr.color ? "on" : ""}" style="background:${c}" aria-label="Colour ${c}"></button>`).join("")}</div></div>
+    <div class="mlist">${gr.ids.map(byId).filter(Boolean).map(e => `<button class="rrow" data-id="${e.id}"><i style="background:${KINDS[e.kind].c}"></i>${e.kind === "species" ? `<i class="sp">${esc(e.code)}</i>` : esc(nameOf(e))}</button>`).join("")}</div>
+    <div class="row" style="margin-top:14px"><button class="btn" id="gSelect">Select its elements</button><button class="btn" id="gUngroup">Ungroup</button></div>`;
+  $("#gName").oninput = ev => { gr.name = ev.target.value; save(true); render(); $("#inspector h2").textContent = gr.name || "Group"; };
+  $$("#inspector .swatches button").forEach(b => b.onclick = () => { gr.color = b.dataset.c; save(); render(); inspector(); });
+  $$("#inspector .mlist .rrow").forEach(b => b.onclick = () => select({ t: "e", id: b.dataset.id }));
+  $("#gSelect").onclick = () => setMulti(gr.ids.slice());
+  $("#gUngroup").onclick = deleteSelected;
+}
 
 /* ================= FOOTER ================= */
 function footer() {
-  $("#info").textContent = savedAt < 0 ? "Could not save in this browser: use Save" : "Saved in this browser";
+  $("#info").textContent = savedAt < 0 ? "This browser could not save your work: use Save" : "";
   $("#btnUndo").disabled = !undoStack.length;
 }
-/* ================= DATA AND REFERENCES ================= */
+/* ================= DATA AND REFERENCES: every source and note, in one place ================= */
 function openSources() {
   const o = $("#report"), src = R.sources, b = R.bbox, cam = R.camera || {};
   const row = (k, v) => v ? `<tr><td><b>${k}</b></td><td>${esc(v)}</td></tr>` : "";
   o.innerHTML = `<div class="rp"><div class="rp-head"><div><h1>Data and references</h1><div class="rp-sub">${esc(R.name)}${R.extent ? " · " + R.extent : ""}</div></div>
       <div class="row noprint"><button class="btn dark" id="rpClose">Close</button></div></div>
-    ${R.sample ? `<p class="note">The climate values of this demo block are sample data.</p>` : ""}
+    ${R.sample ? `<p class="note">The climate values of this block are sample data.</p>` : ""}
     <h2>This block</h2><table class="stack"><tbody>
       ${row("Extent", R.extent)}${row("Coordinates", b ? `${b[0].toFixed(3)}–${b[1].toFixed(3)}° N, ${b[2].toFixed(3)}–${b[3].toFixed(3)}° E` : "")}${row("Map projection", R.crs)}
       ${row("View", cam.elevation ? `Orthographic, ${cam.elevation}° above the horizon, turned ${cam.azimuth}° west of north. Heights exaggerated ${(+cam.vertical_exaggeration).toFixed(1)}× (${Math.round(cam.lowest_m)} to ${Math.round(cam.highest_m)} m).` : "")}
+      ${row("Scenarios", R.scenarioLabels.map(l => l + " (" + SCENARIOS.find(x => x.label === l).name + ")").join(", "))}
       ${row("Package made", R.generated)}</tbody></table>
     <h2>Layers</h2><table class="stack"><tbody>
       ${row("Terrain", src.base)}${hasLayer("efg") ? row("Ecosystems", src.efg) : ""}${row("Vegetation", src.landcover)}${row("Temperature", src.temp)}${hasLayer("prec") ? row("Precipitation", src.prec) : ""}${row("Hydrology", src.hydro)}
-      ${row("Species", R.species ? R.species.source + " Fetched " + (R.species.fetched || "") + "." : "Live query of GBIF occurrence records inside the block.")}
+      ${row("Species", (R.species ? R.species.source + " Fetched " + (R.species.fetched || "") + ". " : "Live query of GBIF occurrence records inside the block. ") + "Most-recorded species first; records show where people looked, not everything that lives here.")}
       ${row("Values under an element", src.readout)}</tbody></table>
-    <p class="note">Only temperature and precipitation carry the ${SCENARIO} projection. Yearly precipitation changes little in most of Europe; the warmest quarter (“Summer”) changes more. Change in vegetation, water, species and human systems is argued in the network, with its evidence marked as observed, projected, inferred or proposed.</p>
+    <p class="note">Temperature and precipitation are 30-year averages: 1981–2010 observed, 2041–2070 and 2071–2100 projected under the chosen IPCC scenario. Between two periods the time slider blends the maps for the eye; the values and the network always belong to one of the three periods. Yearly precipitation changes little in most of Europe; the warmest quarter (“Summer”) changes more. Change in vegetation, water, species and human systems is argued in the network, with its evidence marked as observed, projected, inferred or proposed. Climate ranges of the ecosystem groups are rough defaults and should be replaced with sourced values.</p>
     ${R.warnings.length ? `<h2>Notes from the generator</h2><ul>${R.warnings.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
     <h2>References</h2><ul class="refs">
-      <li>IPCC (2021). Climate Change 2021: The Physical Science Basis. Sixth Assessment Report, Working Group I. Scenario ${SCENARIO}.</li>
+      <li>IPCC (2021). Climate Change 2021: The Physical Science Basis. Sixth Assessment Report, Working Group I. Shared Socioeconomic Pathways SSP1-2.6, SSP3-7.0 and SSP5-8.5.</li>
       <li>Keith, D. A., Ferrer-Paris, J. R., Nicholson, E. and Kingsford, R. T. (eds.) (2020). The IUCN Global Ecosystem Typology 2.0: Descriptive profiles for biomes and ecosystem functional groups. IUCN, Gland. Codes and names of the functional groups follow this report.</li>
       <li>Keith, D. A. et al. (2022). A function-based typology for Earth’s ecosystems. Nature 610, 513–518.</li>
       <li>Karger, D. N. et al. (2017). Climatologies at high resolution for the Earth’s land surface areas. Scientific Data 4, 170122. CHELSA V2.1.</li>
@@ -476,30 +509,73 @@ function openSources() {
 /* Called after every change. */
 let refreshChrome = function () { footer(); if (!$("#paneProgress").classList.contains("hidden")) buildProgress(); };
 
-/* ================= FIELD REPORT ================= */
+/* ================= FIELD REPORT: the whole network as tables; the dropdowns edit it directly ================= */
+const opt = (list, cur, val) => list.map((x, i) => { const v = val ? val(x, i) : x; return `<option value="${esc(v)}" ${String(v) === String(cur) ? "selected" : ""}>${esc(Array.isArray(x) ? x[1] : x)}</option>`; }).join("");
 function reportHTML() {
   const by = k => S.entities.filter(e => e.kind === k);
-  const states = e => e.states.join(" → ");
+  const states = e => `<span class="rstates">${[0, 1, 2].map(i => `<select class="rsel" data-e="${e.id}" data-f="state" data-i="${i}" title="${PER[i]}">${opt(STATES, e.states[i])}</select>`).join("<i>→</i>")}</span>`;
   const memo = e => [esc(e.memo), e.src ? `<span class="dimtxt">Source: ${esc(e.src)}</span>` : ""].filter(Boolean).join("<br>") || "–";
+  const name = e => `<button class="rname" data-go="e" data-id="${e.id}">${e.kind === "species" ? `<i>${esc(e.code)}</i>` : e.code ? `<b>${esc(e.code)}</b>` : `<b>${esc(e.label)}</b>`}</button>`;
   const rows = (list, cols) => list.length ? `<table class="stack"><thead><tr>${cols.map(c => `<th>${c[0]}</th>`).join("")}</tr></thead><tbody>${list.map(e => `<tr>${cols.map(c => `<td>${c[1](e)}</td>`).join("")}</tr>`).join("")}</tbody></table>` : `<p class="empty">None yet.</p>`;
   const loc = e => { const v = sample(e.x, e.y); return v && v.t ? v.t.map(t => t.toFixed(1)).join(" → ") + " °C" : "–"; };
-  const iss = issues();
+  const iss = issues(), need = iss.filter(i => i.need), hint = iss.filter(i => !i.need);
+  const li = i => `<li><button class="rname" data-go="${i.sel.t}" data-id="${i.sel.id}">${esc(i.text)}</button></li>`;
   const rel = S.relations.slice().sort((a, b) => a.type.localeCompare(b.type));
+  const bb = S.region.bbox;
   return `<div class="rp-head"><div><h1>Field report · ${esc(S.region.name)}</h1>
-      <div class="rp-sub">${esc(S.author || "Author not set")} · ${SCENARIO} · ${PER.join(" · ")} · ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</div></div>
+      <div class="rp-sub"><input id="rpAuthor" class="rauthor" value="${esc(S.author)}" placeholder="Author" aria-label="Author"><span>${esc(SCN)} · ${PER.join(" · ")} · ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</span></div></div>
       <div class="row noprint"><button class="btn" id="rpPrint">Print</button><button class="btn dark" id="rpClose">Close</button></div></div>
-    ${R.sample ? `<p class="note">The climate values of this block are sample data. Relations and states are the author's own judgement.</p>` : ""}
-    <h2>Ecosystems</h2>${rows(by("efg"), [["Code", e => `<b>${esc(e.code)}</b>`], ["Functional group", e => esc(e.label)], ["Temperature here", loc], ["State", states], ["Reasoning", e => esc(e.note) || "–"], ["Notes", memo]])}
-    <h2>Species</h2>${rows(by("species"), [["Species", e => `<i>${esc(e.code)}</i>`], ["Name", e => esc(e.label)], ["Threat status", e => e.rl ? `${e.rl.code} · ${RL_SCOPES[e.rl.scope]}` : "not set"], ["State", states], ["Reasoning", e => esc(e.note) || "–"], ["Notes", memo]])}
-    <h2>Hazards and drivers</h2>${rows(by("driver"), [["Driver", e => esc(e.label)], ["IUCN driver class", e => esc(e.cls || "–")], ["State", states], ["Notes", memo]])}
-    <h2>Human assets and flows</h2>${rows(by("human").concat(by("flow")), [["Element", e => esc(e.label)], ["Kind", e => KINDS[e.kind].one], ["State", states], ["Reasoning", e => esc(e.note) || "–"], ["Notes", memo]])}
-    <h2>Interventions</h2>${rows(by("intervention"), [["Intervention", e => `<b>${esc(e.label)}</b>`], ["From", e => PER[Math.max(0, e.states.findIndex(s => s !== "absent"))]], ["What it does", e => esc(e.note) || "–"], ["Notes", memo]])}
-    <h2>Relations</h2>${rows(rel, [["From", r => esc(nameOf(byId(r.from)))], ["", r => `<span style="color:${REL_TYPES[r.type].c}">${REL_TYPES[r.type].label}</span>`], ["To", r => esc(nameOf(byId(r.to)))], ["Evidence", r => STATUS[r.status].label], ["Strength", r => r.int.map(i => INTENSITY[i]).join(" → ")], ["Because", r => esc(r.because) || `<span class="warn">missing</span>`], ["Source", r => esc(r.src) || (STATUS[r.status].needsSource ? `<span class="warn">missing</span>` : "–")]])}
-    <h2>Risk by period</h2>${rows(S.entities.filter(e => [0, 1, 2].some(p => riskLevel(e, p).lvl >= 0)), [["Element", e => esc(nameOf(e))], ["Vulnerability", e => LEVELS[e.vuln]]].concat(PER.map((p, i) => [p, e => { const l = riskLevel(e, i).lvl; return l < 0 ? "–" : `<span class="lvl" style="background:${LEVEL_COLORS[l]};color:${l > 1 ? "#fff" : "#222"}">${LEVELS[l]}</span>`; }])))}
-    <h2>Still open · ${iss.length}</h2>${iss.length ? `<ul>${iss.map(i => `<li>${esc(i.text)}</li>`).join("")}</ul>` : `<p class="empty">Nothing open.</p>`}`;
+    ${R.sample ? `<p class="note">The climate values of this block are sample data.</p>` : ""}
+    <div class="rp-open">
+      <div><h2>To resolve · ${need.length}</h2>${need.length ? `<ul class="olist">${need.map(li).join("")}</ul>` : `<p class="empty">Nothing open.</p>`}</div>
+      <div><h2>Worth a look · ${hint.length}</h2>${hint.length ? `<ul class="olist">${hint.map(li).join("")}</ul>` : `<p class="empty">Nothing.</p>`}</div>
+    </div>
+    <h2>Ecosystems</h2>${rows(by("efg"), [["Code", name], ["Functional group", e => esc(e.label)], ["Temperature here", loc], ["State", states], ["Reasoning", e => esc(e.note) || "–"], ["Notes", memo]])}
+    <h2>Species</h2>${rows(by("species"), [["Species", name], ["Name", e => esc(e.label)], ["", e => `<select class="rsel" data-e="${e.id}" data-f="taxon">${opt([["flora", "Flora"], ["fauna", "Fauna"]], e.taxon, x => x[0])}</select>`],
+      ["Threat status", e => `<select class="rsel" data-e="${e.id}" data-f="rl"><option value="">not set</option>${opt(Object.keys(RED_LIST).map(c => [c, c + " · " + RED_LIST[c].name]), e.rl ? e.rl.code : "", x => x[0])}</select>`],
+      ["State", states], ["Reasoning", e => esc(e.note) || "–"], ["Notes", memo]])}
+    <h2>Hazards and drivers</h2>${rows(by("driver"), [["Driver", name], ["IUCN driver class", e => esc(e.cls || "–")], ["State", states], ["Notes", memo]])}
+    <h2>Human assets and flows</h2>${rows(by("human").concat(by("flow")), [["Element", name], ["Kind", e => KINDS[e.kind].one], ["State", states], ["Reasoning", e => esc(e.note) || "–"], ["Notes", memo]])}
+    <h2>Interventions</h2>${rows(by("intervention"), [["Intervention", name], ["State", states], ["What it does", e => esc(e.note) || "–"], ["Notes", memo]])}
+    <h2>Relations</h2>${rows(rel, [["From", r => name(byId(r.from))],
+      ["", r => `<select class="rsel rtype" data-r="${r.id}" data-f="type" style="color:${REL_TYPES[r.type].c}">${opt(Object.keys(REL_TYPES).map(k => [k, REL_TYPES[k].label]), r.type, x => x[0])}</select>`],
+      ["To", r => name(byId(r.to))],
+      ["Evidence", r => `<select class="rsel" data-r="${r.id}" data-f="status">${opt(Object.keys(STATUS).map(k => [k, STATUS[k].label]), r.status, x => x[0])}</select>`],
+      ["Strength", r => `<span class="rstates">${[0, 1, 2].map(i => `<select class="rsel" data-r="${r.id}" data-f="int" data-i="${i}" title="${PER[i]}">${opt(INTENSITY, r.int[i], (x, k) => k)}</select>`).join("<i>→</i>")}</span>`],
+      ["Because", r => esc(r.because) || `<span class="warn">missing</span>`], ["Source", r => esc(r.src) || (STATUS[r.status].needsSource ? `<span class="warn">missing</span>` : "–")],
+      ["", r => `<button class="rdel noprint" data-del="${r.id}" title="Delete this relation">×</button>`]])}
+    <h2>Risk by period</h2>${rows(S.entities.filter(e => [0, 1, 2].some(p => riskLevel(e, p).lvl >= 0)), [["Element", name],
+      ["Vulnerability", e => `<select class="rsel" data-e="${e.id}" data-f="vuln">${opt([1, 2, 3].map(v => [v, LEVELS[v]]), e.vuln, x => x[0])}</select>`]].concat(PER.map((p, i) => [p, e => { const l = riskLevel(e, i).lvl; return l < 0 ? "–" : `<span class="lvl" style="background:${LEVEL_COLORS[l]};color:${l > 1 ? "#fff" : "#222"}">${LEVELS[l]}</span>`; }])))}
+    ${S.groups.length ? `<h2>Groups</h2>${rows(S.groups, [["Group", g => `<span class="gdot" style="background:${g.color}"></span><b>${esc(g.name)}</b>`], ["Elements", g => g.ids.map(byId).filter(Boolean).map(name).join(" · ")]])}` : ""}
+    <h2>This block</h2><table class="stack"><tbody>
+      <tr><td><b>Region</b></td><td>${esc(R.name)}${R.extent ? " · " + R.extent : ""}</td></tr>
+      <tr><td><b>Coordinates</b></td><td>${bb ? `${bb[0].toFixed(3)}–${bb[1].toFixed(3)}° N, ${bb[2].toFixed(3)}–${bb[3].toFixed(3)}° E` : "–"} <span class="dimtxt">· the area GBIF searches for species</span></td></tr>
+      <tr><td><b>Scenario</b></td><td>${esc(SCN)} · ${esc((SCENARIOS.find(x => x.label === SCN) || {}).name || "")}</td></tr></tbody></table>`;
 }
 function openReport() {
-  const o = $("#report"); o.innerHTML = `<div class="rp">${reportHTML()}</div>`; o.classList.remove("hidden");
-  $("#rpClose").onclick = () => o.classList.add("hidden");
-  $("#rpPrint").onclick = () => { try { window.print(); } catch (_) {} };
+  const o = $("#report");
+  const draw = () => {
+    const y = o.scrollTop;
+    o.innerHTML = `<div class="rp">${reportHTML()}</div>`; o.classList.remove("hidden"); o.scrollTop = y;
+    $("#rpClose").onclick = () => o.classList.add("hidden");
+    $("#rpPrint").onclick = () => { try { window.print(); } catch (_) {} };
+    $("#rpAuthor").oninput = ev => { S.author = ev.target.value; saveQuiet(); };
+    $$("#report .rsel").forEach(s => s.onchange = () => {
+      const f = s.dataset.f, i = +s.dataset.i, v = s.value;
+      if (s.dataset.r) {
+        const r = relById(s.dataset.r); if (!r) return;
+        if (f === "int") r.int[i] = +v; else r[f] = v;
+      } else {
+        const e = byId(s.dataset.e); if (!e) return;
+        if (f === "state") e.states[i] = v;
+        else if (f === "taxon") e.taxon = v;
+        else if (f === "vuln") e.vuln = +v;
+        else if (f === "rl") e.rl = v ? { code: v, scope: e.rl ? e.rl.scope : "own", src: e.rl ? e.rl.src : "" } : null;
+      }
+      save(); render(); inspector(); buildLib(); draw();
+    });
+    $$("#report [data-del]").forEach(b => b.onclick = () => { S.relations = S.relations.filter(r => r.id !== b.dataset.del); if (sel && sel.id === b.dataset.del) sel = null; save(); render(); inspector(); draw(); });
+    $$("#report [data-go]").forEach(b => b.onclick = () => { o.classList.add("hidden"); hiddenKinds.clear(); filt.type = filt.status = null; buildLegend(); toolbar(); select({ t: b.dataset.go, id: b.dataset.id }); });
+  };
+  draw();
 }

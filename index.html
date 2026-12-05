@@ -7,25 +7,33 @@
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+
+<div id="intro" class="intro" aria-hidden="true"><img src="assets/transitions.jpg" alt=""></div>
+
 <div class="app">
 
   <header>
     <div class="brand"><h1>Transitions</h1><div class="brand-sub"><span>ETS 4 · 2026/7</span><span>Michael Weinstock · Dorian Prattes</span></div></div>
-    <div class="ctx"><b id="regionName"></b><span id="regionMeta"></span><span class="pill demo hidden" id="demoPill" title="The Pfalz example. What you change here is kept apart from your own region.">Demo</span><span class="pill hidden" id="samplePill" title="The climate values of this block are sample data, not the real datasets.">Sample data</span></div>
+    <div class="ctx"><b id="regionName"></b><span id="regionMeta"></span><span class="pill demo hidden" id="demoPill" title="The Pfalz example, kept apart from your own region">Demo</span><span class="pill hidden" id="samplePill" title="Sample climate values">Sample data</span></div>
     <div class="time">
-      <button class="btn icon" id="btnPlay" title="Play through the three periods" aria-label="Play through the three periods">▶</button>
-      <div class="seg" id="periods"></div>
+      <label class="scen" title="IPCC scenario: the emissions pathway behind the two future periods"><span>IPCC</span><select id="scen" aria-label="IPCC scenario"></select></label>
+      <button class="btn icon round" id="btnPlay" title="Play through the periods" aria-label="Play through the periods"><svg viewBox="0 0 20 20" width="14" height="14"><path d="M6 4.2v11.6L15.6 10Z" fill="currentColor"/></svg></button>
+      <div class="tslider" id="tslider" role="slider" tabindex="0" aria-label="Period" aria-valuemin="0" aria-valuemax="2" aria-valuenow="0">
+        <div class="ts-track"><div class="ts-fill" id="tsFill"></div><span class="ts-stop" style="left:0"></span><span class="ts-stop" style="left:50%"></span><span class="ts-stop" style="left:100%"></span><div class="ts-knob" id="tsKnob"></div></div>
+        <div class="ts-labels" id="tsLabels"></div>
+      </div>
     </div>
     <div class="file">
-      <button class="btn" id="btnUndo" title="Undo (Ctrl+Z)">Undo</button>
-      <label class="btn" title="Open a saved field report">Open<input type="file" id="fileOpen" accept=".json,application/json" hidden></label>
-      <button class="btn" id="btnSave" title="Save your field report as a file">Save</button>
-      <button class="btn dark" id="btnReport">Field report</button>
-      <details class="menu" id="menu"><summary class="btn icon" aria-label="More">⋯</summary>
+      <button class="btn icon" id="btnUndo" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 5.5 4 9l3.5 3.5"/><path d="M4.5 9h7a4.5 4.5 0 0 1 0 9H9"/></svg></button>
+      <label class="btn icon" title="Open a saved field report" aria-label="Open a saved field report"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M2.8 5.5a1.5 1.5 0 0 1 1.5-1.5h3.4l1.6 1.8h6.4a1.5 1.5 0 0 1 1.5 1.5v7.7a1.5 1.5 0 0 1-1.5 1.5H4.3a1.5 1.5 0 0 1-1.5-1.5Z"/><path d="M2.8 8.6h14.4"/></svg><input type="file" id="fileOpen" accept=".json,application/json" hidden></label>
+      <button class="btn icon" id="btnSave" title="Save your field report as a file" aria-label="Save as a file"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3v9.5M6.2 8.8 10 12.6l3.8-3.8"/><path d="M3.5 13v2.2a1.8 1.8 0 0 0 1.8 1.8h9.4a1.8 1.8 0 0 0 1.8-1.8V13"/></svg></button>
+      <button class="btn icon" id="btnShot" title="Screenshot of the block (PNG)" aria-label="Screenshot of the block"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M2.8 7a1.6 1.6 0 0 1 1.6-1.6h2.1L7.9 3.6h4.2l1.4 1.8h2.1A1.6 1.6 0 0 1 17.2 7v7.4a1.6 1.6 0 0 1-1.6 1.6H4.4a1.6 1.6 0 0 1-1.6-1.6Z"/><circle cx="10" cy="10.6" r="3.1"/></svg></button>
+      <button class="btn icon dark" id="btnReport" title="Field report" aria-label="Field report"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.2 2.8h6.6l3.4 3.4v10.2a.8.8 0 0 1-.8.8H5.2a.8.8 0 0 1-.8-.8V3.6a.8.8 0 0 1 .8-.8Z"/><path d="M11.6 2.9v3.5h3.5M7.2 10h5.6M7.2 13h5.6"/></svg></button>
+      <details class="menu" id="menu"><summary class="btn icon" aria-label="More" title="More"><svg viewBox="0 0 20 20" width="17" height="17"><circle cx="4.5" cy="10" r="1.5" fill="currentColor"/><circle cx="10" cy="10" r="1.5" fill="currentColor"/><circle cx="15.5" cy="10" r="1.5" fill="currentColor"/></svg></summary>
         <div class="menu-list">
           <button id="mRegions">Change region</button>
           <button id="mDemo">Open the demo</button>
@@ -56,11 +64,9 @@
       <div class="tools" id="tools">
         <button class="btn icon" id="btnWide" title="Hide the library" aria-label="Hide or show the library"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="2.5" y="3.5" width="15" height="13" rx="3"/><path d="M6.5 7v6" stroke-width="1.9"/></svg></button>
         <span class="sep"></span>
-        <span class="tl">Isolate</span>
-        <button class="btn" data-trace="down" title="Show only what the selected element affects, step by step">Affects</button>
-        <button class="btn" data-trace="up" title="Show only what the selected element depends on, step by step">Depends on</button>
-        <span class="sep"></span>
-        <button class="btn" id="btnRisk" title="Colour elements by the risk that follows from your network">Risk</button>
+        <button class="btn" id="btnIso" title="Isolate the cascade around the selected element">Isolate</button>
+        <button class="btn icon" id="btnRisk" title="Risk: colour what is at risk, from your threats and vulnerabilities" aria-label="Risk"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3.2 14.2a6.8 6.8 0 1 1 13.6 0"/><path d="M5.2 10.5 4 9.8M10 7.4V6M14.8 10.5l1.2-.7" stroke-width="1.4"/><path d="M10 14.2 13.4 9.4" stroke-width="1.9"/><circle cx="10" cy="14.2" r="1.3" fill="currentColor" stroke="none"/></svg></button>
+        <button class="btn icon" id="btnMap" title="Hide the map: only your network" aria-label="Hide the map"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M2.5 15.5 7.4 7.6l3.2 4.6 2-2.8 4.9 6.1Z"/><path d="M3 3l14 14" class="strike"/></svg></button>
         <div class="kinds" id="kindChips"></div>
       </div>
       <div class="canvasWrap">
@@ -70,20 +76,25 @@
           <svg id="svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Terrain block with your network">
             <defs id="defs"></defs>
             <g id="gLayers" pointer-events="none"></g>
-            <g id="gRel"></g><g id="gNode"></g>
+            <g id="gGroup"></g><g id="gRel"></g><g id="gNode"></g><g id="gOver" pointer-events="none"></g>
           </svg>
         </div>
         <div class="viewctl" id="viewCtl">
           <span class="vlabel">Elements</span>
           <div class="seg" id="eSize" title="Size of the element boxes"><button data-es="0.75" title="Small boxes">S</button><button data-es="1" title="Medium boxes">M</button><button data-es="1.25" title="Large boxes">L</button></div>
           <span class="vlabel">Zoom</span>
-          <div class="seg" title="Scroll or pinch to zoom; drag the background to move"><button id="zOut" title="Zoom out">−</button><button id="zFit" title="Show the whole block">100 %</button><button id="zIn" title="Zoom in">+</button></div>
+          <div class="seg" title="Scroll or pinch to zoom; Space + drag to move"><button id="zOut" title="Zoom out">−</button><button id="zFit" title="Show the whole block">100 %</button><button id="zIn" title="Zoom in">+</button></div>
         </div>
         <!-- Exploded view: the same layer images, lifted one above the other. -->
         <div class="canvas hidden" id="canvasEx">
           <svg id="svgEx" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Exploded view of the layers">
             <g id="gExLayers"></g><g id="gExLabels"></g>
           </svg>
+          <div class="spreadctl" title="Distance between the layers">
+            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.5v15M6.5 6 10 2.5 13.5 6M6.5 14 10 17.5l3.5-3.5"/></svg>
+            <input type="range" id="spread" min="10" max="85" value="45" aria-label="Distance between the layers">
+            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3.5 10 7l3.5-3.5M6.5 16.5 10 13l3.5 3.5M4 10h12"/></svg>
+          </div>
         </div>
       </div>
       <div class="legend" id="legend"></div>
@@ -92,11 +103,11 @@
     <aside class="right"><div id="inspector"></div></aside>
   </main>
 
-  <footer><div class="info" id="info"></div><div class="credit">Scenario SSP3-7.0 (IPCC AR6) · IUCN Global Ecosystem Typology · CHELSA V2.1 · GBIF · <button class="linkbtn" id="btnSources">Data and references</button></div></footer>
+  <footer><div class="info" id="info"></div><div class="credit"><button class="linkbtn" id="btnSources">Data and references</button></div></footer>
 </div>
 
-<!-- Start screen: the tool opens empty. A region is imported from the folder or zip each student receives. -->
-<div id="start" class="start">
+<!-- Start screen: choose a region from the website, or import one. -->
+<div id="start" class="start hidden">
   <div class="start-in">
     <button class="btn st-close hidden" id="startClose" title="Back to the open region">Close</button>
     <h1>Transitions</h1>
@@ -110,13 +121,12 @@
         <label class="btn dark">Choose folder<input type="file" id="pickFolder" webkitdirectory multiple hidden></label>
         <label class="btn">Choose .zip<input type="file" id="pickZip" accept=".zip,application/zip" hidden></label>
       </div>
-      <div class="drop-n">Name, size and coordinates are read from region.json; the images are recognised by their file names.</div>
     </div>
     </details>
     <div class="st-msg" id="startMsg" aria-live="polite"></div>
     <div class="stored" id="stored"></div>
     <div class="st-foot">
-      <button class="linkbtn" id="startDemo">See what the tool can do: open the Pfalz demo</button>
+      <button class="linkbtn" id="startDemo">Open the Pfalz demo</button>
       <p>Your work is saved automatically in this browser on this computer, and is there again when you come back. Save writes a copy to a file: a backup, or a way to move to another computer.</p>
       <p class="warn hidden" id="safariNote">Safari deletes a site's data after seven days without a visit. Use Chrome, Edge or Firefox, or press Save after every session.</p>
     </div>
@@ -124,6 +134,7 @@
 </div>
 
 <div id="report" class="report hidden"></div>
+<div id="failed" class="failed hidden" role="alertdialog" aria-live="assertive"></div>
 
 <script src="js/library.js"></script>
 <script src="js/core.js"></script>

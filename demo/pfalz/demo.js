@@ -1,9 +1,8 @@
-/* Demo field report for the Pfalz block: one simple cascade, plausible but not a finished study.
-   One relation is deliberately left without a source, to show how the tool asks for it.
-   The demo keeps its own copy of this report, apart from the user's own region. */
+/* Pfalz demo: example report. */
 window.ATLAS_DEMO = {
- "version": 2,
+ "version": 3,
  "author": "",
+ "scenario": "SSP3-7.0",
  "custom": {
   "driver": [],
   "human": [
@@ -64,8 +63,7 @@ window.ATLAS_DEMO = {
     "declining"
    ],
    "vuln": 2,
-   "note": "Pfälzerwald: beech, oak and pine on sandstone.",
-   "memo": "Example note: compare with the forest condition reports of Rheinland-Pfalz before the session."
+   "note": "Pfälzerwald: beech, oak and pine on sandstone."
   },
   {
    "id": "f1",

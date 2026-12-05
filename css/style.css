@@ -265,7 +265,8 @@ h2{font-size:16px;margin:0;font-weight:700;letter-spacing:-.01em}
 
 /* ---------- exploded view: lifted sheets on a pale copy of the terrain ---------- */
 #svgEx image.ghost{filter:grayscale(1) brightness(1.22) contrast(.62)}
-#svgEx line.guide{stroke:#a9a9a6;stroke-width:1.2;stroke-dasharray:4 5;vector-effect:non-scaling-stroke}
+#svgEx line.guide{stroke:#161616;stroke-opacity:.6;stroke-width:2;stroke-dasharray:7 6;vector-effect:non-scaling-stroke}
+#svgEx circle.joint{fill:#fff;stroke:#161616;stroke-width:1.4;vector-effect:non-scaling-stroke}
 #svgEx g{transition:opacity .15s}
 
 /* ---------- header: seminar, authors, region ---------- */
@@ -300,7 +301,7 @@ svg.linking .node{cursor:crosshair}
 .seg.mini button{padding:2px 9px;font-size:11.5px}
 
 /* ---------- surface layers take on the terrain's light and shadow ---------- */
-#gLayers image.surf,#gExLayers image.surf{mix-blend-mode:multiply}
+#gLayers .surfg,#gExLayers .surfg{mix-blend-mode:multiply}
 .lcleg.one{grid-template-columns:1fr}
 .lcleg b{color:var(--ink);font-weight:600}
 .lcleg b{flex:none}
@@ -330,3 +331,132 @@ svg.zoomed.panning{cursor:grabbing}
 .dropwrap.plain>summary{display:none}
 .dropwrap:not(.plain) .drop{padding:20px 20px 16px}
 .start.busy #hosted,.start.busy .dropwrap,.start.busy #stored{opacity:.45;pointer-events:none}
+
+
+/* =================== version 4 =================== */
+/* ---------- ribbons: header and footer sit on a light grey, the working panels on white ---------- */
+header,footer{background:#f2f2f0}
+header{border-bottom-color:var(--line2);padding:9px 18px;gap:16px}
+footer{border-top-color:var(--line2);padding:6px 18px;min-height:30px}
+footer .info{color:var(--warn)}
+header .btn.icon{background:transparent;border-color:transparent;padding:6px 7px;min-width:32px;color:var(--ink)}
+header .btn.icon:hover{background:#e4e4e1}
+header .btn.icon:disabled{opacity:.3}
+header .btn.icon.dark{background:var(--ink);color:#fff;border-color:var(--ink)}
+header .btn.icon.dark:hover{background:#333}
+header .menu summary.btn.icon{list-style:none}
+.file{gap:2px}
+.file .sep{width:1px;height:20px;background:var(--line2);margin:0 4px}
+
+/* ---------- scenario and time slider ---------- */
+.time{gap:12px}
+.scen{display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--ink3);letter-spacing:.05em;font-weight:600}
+.scen select{width:98px;border:1px solid var(--line2);border-radius:5px;padding:4px 6px;background:#fff;font-size:12.5px;font-weight:600;color:var(--ink);letter-spacing:0;cursor:pointer}
+.btn.icon.round{border-radius:50%;width:30px;height:30px;padding:0;min-width:30px;background:#fff;border-color:var(--line2)}
+.btn.icon.round.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tslider{position:relative;width:330px;padding:7px 10px 0;cursor:pointer;touch-action:none;outline:none}
+.ts-track{position:relative;height:6px;border-radius:3px;background:linear-gradient(90deg,#c9d5e0,#e9d3b0 50%,#d98a6b 80%,#b5402d)}
+.ts-fill{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:rgba(22,22,22,.18)}
+.ts-stop{position:absolute;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#fff;border:1.5px solid #8a8a86}
+.ts-knob{position:absolute;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:#fff;border:2px solid var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.22);cursor:grab;transition:transform .12s}
+.tslider:hover .ts-knob,.tslider:focus-visible .ts-knob{transform:scale(1.12)}
+body.scrub .ts-knob{cursor:grabbing;transform:scale(1.18)}
+.tslider:focus-visible .ts-track{outline:2px solid #1f5fbf;outline-offset:6px}
+.ts-labels{position:relative;height:20px;margin-top:4px}
+.ts-labels button{position:absolute;top:0;transform:translateX(-50%);border:0;background:none;padding:2px 4px;font-size:11.5px;color:var(--ink3);cursor:pointer;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ts-labels button:first-child{transform:translateX(-18%)}
+.ts-labels button:last-child{transform:translateX(-82%)}
+.ts-labels button.on{color:var(--ink);font-weight:700}
+body.scrub .canvas image,body.scrub #svgEx image{transition:none}
+
+/* ---------- toolbar ---------- */
+#btnMap .strike{display:none}
+#btnMap.on .strike{display:inline}
+.msg.live{pointer-events:auto;display:flex;gap:4px;align-items:center;font-size:11px;padding:2px 4px;background:rgba(255,255,255,.92);border:1px solid var(--line);color:var(--ink3)}
+.msg.live button{border:0;background:none;padding:1px 6px;border-radius:9px;cursor:pointer;font-size:11px;color:var(--ink2)}
+.msg.live button:hover{background:var(--soft)}
+.msg.live button.on{background:var(--ink);color:#fff}
+
+/* ---------- groups, box selection, moving the view ---------- */
+.grp .gtab{cursor:move}
+.grp text{font-family:Inter,"Helvetica Neue",Arial,sans-serif;pointer-events:none}
+#gOver .marquee{fill:rgba(22,22,22,.04);stroke:#161616}
+svg.panmode,svg.panmode .node{cursor:grab}
+svg.panning,svg.panning .node{cursor:grabbing}
+.canvas svg{cursor:crosshair}
+.canvas svg .node{cursor:grab}
+.canvas svg .rel{cursor:pointer}
+
+/* ---------- exploded view: spread ---------- */
+.spreadctl{position:absolute;left:4px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 6px;border:1px solid var(--line);border-radius:18px;background:rgba(255,255,255,.94);color:var(--ink2);z-index:3}
+.canvas .spreadctl svg{position:static;width:16px;height:16px;flex:none}
+.spreadctl input{writing-mode:vertical-lr;direction:rtl;width:22px;height:200px;margin:0;accent-color:var(--ink);cursor:ns-resize}
+
+/* ---------- library: elements on the block, flora and fauna ---------- */
+.item .ico{flex:none;width:20px;height:20px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;color:#fff}
+.item.placed{cursor:pointer;background:#fafaf9}
+.item.placed.on{background:#ececea}
+.item.placed .nm b{font-weight:700}
+.item .pst{font-size:10.5px;color:var(--ink3);flex:none}
+.taxon{margin:-4px 0 12px}
+.taxon button{display:inline-flex;align-items:center;gap:5px}
+.taxon button svg{color:#8a5a2b}
+.taxon button.on svg{color:#fff}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin-top:16px;padding-top:12px;border-top:1px solid var(--line);font-size:11.5px;color:var(--ink3)}
+.keys b{color:var(--ink2);font-weight:600}
+.layer .top .badge{margin-left:auto;font-size:10px}
+.layer .ramp{margin-top:7px}
+
+/* ---------- several selected, groups ---------- */
+.mlist{margin-top:4px}
+.mlist .sp{font-style:italic;background:none;width:auto;height:auto}
+.swatches{display:flex;gap:7px}
+.swatches button{width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line2);cursor:pointer;padding:0}
+.swatches button.on{box-shadow:0 0 0 2px var(--ink)}
+
+/* ---------- field report: edited in place ---------- */
+.rauthor{border:0;border-bottom:1px dashed var(--line2);background:none;font:inherit;font-weight:600;color:var(--ink);padding:1px 2px;margin-right:8px;width:190px}
+.rauthor:focus{outline:none;border-bottom-color:var(--ink)}
+.rp-sub{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px}
+.rsel{appearance:none;-webkit-appearance:none;border:1px solid transparent;border-bottom:1px dotted #b9b9b5;background:transparent;border-radius:3px 3px 0 0;padding:1px 3px;font:inherit;font-size:12px;color:inherit;cursor:pointer;max-width:170px}
+.rsel:hover{border-color:var(--line2);background:#fff}
+.rtype{font-weight:600}
+.rstates{display:inline-flex;align-items:center;gap:1px;white-space:nowrap}
+.rstates i{color:var(--ink3);font-style:normal;font-size:11px}
+.rname{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}
+.rname:hover{text-decoration:underline}
+.rdel{border:0;background:none;color:var(--ink3);cursor:pointer;font-size:15px;line-height:1;padding:0 4px}
+.rdel:hover{color:#b3391f}
+.rp-open{display:grid;grid-template-columns:1fr 1fr;gap:24px;background:var(--soft);border-radius:8px;padding:4px 16px 10px;margin:6px 0 10px}
+.rp-open h2{margin-top:12px}
+.olist{list-style:none;padding:0!important;margin:0}
+.olist li{border-bottom:1px solid var(--line);padding:4px 0;font-size:12.5px}
+.gdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+@media print{.rsel{appearance:none;-webkit-appearance:none;border:0;padding:0}.rauthor{border:0}.rp-open{background:none;padding:0}}
+
+/* ---------- intro: the title page while the tool starts ---------- */
+.intro{position:fixed;inset:0;z-index:100;background:#fff;display:flex;align-items:center;justify-content:center;transition:opacity .7s ease,filter .7s ease;cursor:pointer}
+.intro img{width:100%;height:100%;object-fit:cover;object-position:center}
+.intro.out{opacity:0;filter:blur(14px);pointer-events:none}
+
+/* ---------- failed state ---------- */
+.failed{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:rgba(10,10,10,.86);backdrop-filter:blur(6px) grayscale(1);cursor:pointer;animation:fsIn .35s ease}
+.failed::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px)}
+.fs-in{position:relative;text-align:center;color:#eee;padding:20px}
+.fs-title{position:relative;z-index:0;isolation:isolate;font-size:clamp(52px,10vw,140px);font-weight:800;letter-spacing:-.03em;line-height:.95;color:#e5412b;filter:blur(.4px);animation:fsBlur 3.2s ease-in-out infinite}
+.fs-title::before,.fs-title::after{content:attr(data-t);position:absolute;inset:0;z-index:-1}
+.fs-title::before{color:#29c6e0;transform:translate(-3px,1px);opacity:.55;animation:fsGlitch 2.3s steps(1) infinite}
+.fs-title::after{color:#ff2d55;transform:translate(3px,-1px);opacity:.5;animation:fsGlitch 1.7s steps(1) infinite reverse}
+.fs-sub{font-size:20px;margin-top:22px;color:#fff;font-weight:500}
+.fs-sub i{font-weight:600}
+.fs-joke{font-size:14px;margin-top:8px;color:#9b9b98;font-family:ui-monospace,Menlo,Consolas,monospace}
+.fs-btns{display:flex;gap:10px;justify-content:center;margin-top:30px}
+.fs-btns .btn{background:#fff;color:#111;border-color:#fff;padding:8px 18px;font-size:13.5px}
+.fs-btns .btn.ghost{background:transparent;color:#fff;border-color:#666}
+.fs-hint{margin-top:22px;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#6d6d6a;animation:fsBlink 1.2s steps(2) infinite}
+@keyframes fsIn{from{opacity:0;transform:scale(1.04)}to{opacity:1;transform:none}}
+@keyframes fsBlur{0%,100%{filter:blur(.4px)}50%{filter:blur(2.6px)}}
+@keyframes fsGlitch{0%{transform:translate(-3px,1px)}20%{transform:translate(4px,-2px)}40%{transform:translate(-1px,2px)}60%{transform:translate(2px,0)}80%{transform:translate(-4px,-1px)}}
+@keyframes fsBlink{50%{opacity:0}}
+@media (max-width:980px){.tslider{width:240px}}
+@media (max-aspect-ratio:4/3){.intro img{object-fit:contain}}

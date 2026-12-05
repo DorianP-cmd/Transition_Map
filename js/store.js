@@ -77,8 +77,13 @@ async function walkEntries(entries) {
 const SLOT_NAMES = { base: "Terrain", hydro: "Hydrology", landcover: "Vegetation", efg: "Ecosystems", temp0: "Temperature " + PER[0], temp1: "Temperature " + PER[1], temp2: "Temperature " + PER[2],
                      prec0: "Precipitation " + PER[0], prec1: "Precipitation " + PER[1], prec2: "Precipitation " + PER[2],
                      v_temp: "temperature values", v_pann: "rainfall values", v_psum: "summer rainfall values", v_lc: "land-cover values" };
+/* Files of a further scenario carry its CHELSA id at the end, e.g. layer_temperature_2041-2070_ssp585.png → "temp1@ssp585". */
 function slotOf(name) {
-  const n = name.toLowerCase().replace(/\.[a-z0-9]+$/, "");
+  const n0 = name.toLowerCase().replace(/\.[a-z0-9]+$/, ""), m = n0.match(/[_\- ](ssp\d{3})$/);
+  if (m) { const s = slotOf0(n0.slice(0, -m[0].length)); return s ? s + "@" + m[1] : null; }
+  return slotOf0(n0);
+}
+function slotOf0(n) {
   if (/^(data|val|value|values)[_\- ]/.test(n)) {
     if (/temp/.test(n)) return "v_temp";
     if (/summer|psum|warm/.test(n)) return "v_psum";
@@ -182,22 +187,45 @@ async function importPackage(list, from) {
 }
 
 /* ---------- turning a stored record (or the demo bundle) into the region object the tool works with ---------- */
+/* Climate layers, value sheets and their encoding for every scenario the package has. The unsuffixed files belong to
+   the scenario named in region.json; a further scenario reuses the 1981–2010 files, which are the same for all. */
+function scenarioSets(m, u, slots) {
+  const d = m.data || {}, base = (SCENARIOS.find(x => x.label === m.scenario) || SCENARIOS[1]);
+  const enc = dd => ({ temp: { s: +(dd.temperature || {}).scale || 0.1, o: +(dd.temperature || {}).offset || 0 }, pann: { s: +(dd.rain_year || {}).scale || 5 }, psum: { s: +(dd.rain_summer || {}).scale || 2 } });
+  const one = sfx => {
+    const v = k => u(k + sfx) || (sfx && /0$/.test(k) ? u(k) : null);
+    return { layers: { temp: [v("temp0"), v("temp1"), v("temp2")], prec: [v("prec0"), v("prec1"), v("prec2")], precs: [v("precs0"), v("precs1"), v("precs2")] },
+             values: { temp: v("v_temp"), pann: v("v_pann"), psum: v("v_psum") } };
+  };
+  const out = {};
+  out[base.label] = Object.assign(one(""), { enc: enc(d) });
+  const extra = (m.scenarios && typeof m.scenarios === "object") ? m.scenarios : {};
+  for (const sc of SCENARIOS) {
+    if (sc.label === base.label) continue;
+    const has = slots ? slots.some(k => k.endsWith("@" + sc.id)) : !!u("temp1@" + sc.id);
+    if (!has) continue;
+    const st = Object.assign(one("@" + sc.id), { enc: enc((extra[sc.label] || {}).data || d) });
+    if (st.layers.temp[1] || st.layers.prec[1] || st.layers.precs[1]) out[sc.label] = st;
+  }
+  return out;
+}
+
 const DEFAULT_TEMP_SCALE = { min: 0, max: 20, ramp: [[0, [49, 104, 172]], [0.25, [120, 175, 210]], [0.45, [245, 236, 200]], [0.65, [246, 176, 110]], [0.85, [222, 90, 70]], [1, [150, 30, 50]]] };
 let blobUrls = [];
-function makeRegion(o) {          // o: { id, name, meta, size, url(slot), species, demo }
+function makeRegion(o) {          // o: { id, name, meta, size, url(slot), slots, species, demo }
   const m = o.meta || {}, d = m.data || {}, s = m.sources || {}, u = o.url;
+  const scen = scenarioSets(m, u, o.slots), first = scen[Object.keys(scen)[0]];
   const okBox = Array.isArray(m.bbox) && m.bbox.length === 4 && m.bbox.every(n => n !== null && isFinite(+n));
   const classes = Array.isArray(m.landcover_classes) ? m.landcover_classes : [];
   return {
     id: o.id, name: o.name, demo: !!o.demo, sample: !!m.sample, student: m.student || "",
     extent: Array.isArray(m.extent_km) ? `${m.extent_km[0]} × ${m.extent_km[1]} km` : "",
     bbox: okBox ? m.bbox.map(Number) : null, size: o.size,
-    layers: { base: u("base"), efg: u("efg"), landcover: u("landcover"), hydro: u("hydro"), temp: [u("temp0"), u("temp1"), u("temp2")],
-              prec: [u("prec0"), u("prec1"), u("prec2")], precs: [u("precs0"), u("precs1"), u("precs2")] },
-    values: { temp: u("v_temp"), pann: u("v_pann"), psum: u("v_psum"), lc: u("v_lc"), efg: u("v_efg") },
+    layers: Object.assign({ base: u("base"), efg: u("efg"), landcover: u("landcover"), hydro: u("hydro") }, first.layers),
+    values: Object.assign({ lc: u("v_lc"), efg: u("v_efg") }, first.values),
+    scen, scenarioLabels: SCENARIOS.map(x => x.label).filter(l => scen[l]),
     efg: Array.isArray(m.ecosystem_classes) ? m.ecosystem_classes : [],
-    enc: { temp: { s: +(d.temperature || {}).scale || 0.1, o: +(d.temperature || {}).offset || 0 }, pann: { s: +(d.rain_year || {}).scale || 5 },
-           psum: { s: +(d.rain_summer || {}).scale || 2 }, elev: { s: +(d.landcover || {}).elevation_scale || 4 } },
+    enc: Object.assign({ elev: { s: +(d.landcover || {}).elevation_scale || 4 } }, first.enc),
     tempScale: m.temperature_scale && m.temperature_scale.ramp ? m.temperature_scale : DEFAULT_TEMP_SCALE,
     precScale: m.precipitation_scale && m.precipitation_scale.ramp ? m.precipitation_scale : null,
     precsScale: m.precipitation_summer_scale && m.precipitation_summer_scale.ramp ? m.precipitation_summer_scale : null,
@@ -211,7 +239,7 @@ function makeRegion(o) {          // o: { id, name, meta, size, url(slot), speci
 function regionFromRecord(rec) {
   blobUrls.forEach(u => URL.revokeObjectURL(u)); blobUrls = [];
   const url = slot => { const f = rec.files[slot]; if (!f) return null; const u = URL.createObjectURL(new Blob([f.buf], { type: f.type })); blobUrls.push(u); return u; };
-  return makeRegion({ id: rec.id, name: rec.name, meta: rec.meta, size: rec.size, url, species: rec.species });
+  return makeRegion({ id: rec.id, name: rec.name, meta: rec.meta, size: rec.size, url, slots: Object.keys(rec.files), species: rec.species });
 }
 
 /* ---------- the demo: the Pfalz example, loaded only when asked for, with its own separate report ---------- */
@@ -224,6 +252,12 @@ async function demoRegion() {
                  prec0: (L.precipitation || [])[0], prec1: (L.precipitation || [])[1], prec2: (L.precipitation || [])[2],
                  precs0: (L.precipitation_summer || [])[0], precs1: (L.precipitation_summer || [])[1], precs2: (L.precipitation_summer || [])[2],
                  v_temp: (D.temperature || {}).file, v_pann: (D.rain_year || {}).file, v_psum: (D.rain_summer || {}).file, v_lc: (D.landcover || {}).file };
+  for (const sc of SCENARIOS) {                     // further scenarios: same names with the scenario id at the end
+    const x = (m.scenarios || {})[sc.label]; if (!x) continue;
+    const XL = x.layers || {}, XD = x.data || {}, at = "@" + sc.id;
+    [1, 2].forEach(i => { file["temp" + i + at] = (XL.temperature || [])[i]; file["prec" + i + at] = (XL.precipitation || [])[i]; file["precs" + i + at] = (XL.precipitation_summer || [])[i]; });
+    file["v_temp" + at] = (XD.temperature || {}).file; file["v_pann" + at] = (XD.rain_year || {}).file; file["v_psum" + at] = (XD.rain_summer || {}).file;
+  }
   const url = slot => { const f = file[slot]; return f ? (p.embedded && p.embedded[f]) || p.dir + f : null; };
-  return makeRegion({ id: m.id, name: m.name, meta: m, size: [m.image.width, m.image.height], url, species: p.species || null, demo: true });
+  return makeRegion({ id: m.id, name: m.name, meta: m, size: [m.image.width, m.image.height], url, slots: Object.keys(file).filter(k => file[k]), species: p.species || null, demo: true });
 }
