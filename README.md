@@ -60,11 +60,13 @@ Region packages are made with the scripts in `../Region generator/`.
 - **Time:** the slider at the top moves through the three periods; while dragging, the climate maps blend, and it settles on the nearest period. Keys `1` `2` `3`. The scenario is chosen left of it.
 - **Select several:** Shift-click, or draw a box on the background. Drag one of them to move all; `Delete` removes them; **Group** puts them in a named, tinted frame (`Ctrl G`). Drag a group by its name.
 - **Move the view:** Space + drag, or drag with the middle or right mouse button. **Zoom:** scroll or pinch, − / + at the bottom right, keys `+` `-` `0`.
-- **Isolate:** shows the cascade around the selected element; *prior* = what it depends on, *next* = what it affects.
-- **Risk** (gauge icon) colours what is at risk; the mountain icon hides the map so only the network is left.
-- **Exploded view** (Layers): the layers lifted apart; the vertical slider sets their distance.
+- **Isolate:** greys out everything that is not part of the cascade around the selected element (what it depends on and what it affects).
+- **Risk** (the three bars) colours what is at risk.
+- **Terrain** (Layers): switch it off to see only the network; *Clay* or *Landscape* where the region has both renders.
+- **Exploded view** (Layers): the layers lifted apart, with the network on top as lines of flow; the vertical slider sets their distance.
 - **Screenshot** (camera icon): the block or the exploded view as a PNG, without any buttons.
-- **Field report:** every element and relation as tables; states, evidence, relation types, strength, threat status and vulnerability can be changed there directly. The author is typed in at the top; what is still open is listed first.
+- **Field report:** every element and relation as tables. Dropdowns (states, evidence, relation type, strength, threat status, vulnerability) and texts (reasoning, because, sources, notes) can be changed there directly. The author is typed in at the top; what is still open is listed first.
+- **Data and references:** bottom right of the legend; every source and note about the data is there.
 - **Elements S / M / L** sets the size of the boxes; it and the spread of the exploded view are remembered in this browser.
 
 ## What students can and cannot change

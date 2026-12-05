@@ -460,3 +460,54 @@ svg.panning,svg.panning .node{cursor:grabbing}
 @keyframes fsBlink{50%{opacity:0}}
 @media (max-width:980px){.tslider{width:240px}}
 @media (max-aspect-ratio:4/3){.intro img{object-fit:contain}}
+
+
+/* =================== version 5 =================== */
+/* ---------- header: black, white type; no footer ---------- */
+.app{grid-template-rows:auto minmax(0,1fr)}
+header{background:#111;color:#fff;border-bottom:1px solid #000}
+header .brand-sub{color:#9a9a96}
+header .brand-sub span:first-child{color:#cfcfcb}
+header .ctx{color:#b5b5b1;border-left-color:#333}
+header .ctx b{color:#fff}
+header .pill{color:#cfcfcb;border-color:#555}
+header .pill.demo{border-color:#fff;color:#fff}
+header .btn.icon{color:#fff}
+header .btn.icon:hover{background:#2a2a2a}
+header .btn.icon.dark{background:#fff;color:#111;border-color:#fff}
+header .btn.icon.dark:hover{background:#e6e6e3}
+header .btn.icon.round{background:#111;border-color:#555;color:#fff}
+header .btn.icon.round:hover{background:#2a2a2a}
+header .btn.icon.round.on{background:#fff;color:#111;border-color:#fff}
+.scen{color:#8d8d89}
+.scen select{background:#1c1c1c;color:#fff;border-color:#444}
+.scen select option{background:#fff;color:#111}
+.ts-stop{background:#111;border-color:#8a8a86}
+.ts-fill{background:rgba(255,255,255,.22)}
+.ts-knob{background:#111;border-color:#fff;box-shadow:0 1px 6px rgba(0,0,0,.6)}
+.ts-labels button{color:#8d8d89}
+.ts-labels button.on{color:#fff}
+.tslider:focus-visible .ts-track{outline-color:#8fb4ff}
+header .menu-list{color:var(--ink)}
+/* ---------- legend panel with the link to the sources at its bottom right ---------- */
+.legendWrap{display:flex;align-items:flex-end;border-top:1px solid var(--line)}
+.legendWrap .legend{flex:1;border-top:0}
+.legendSide{display:flex;flex-direction:column;align-items:flex-end;gap:2px;padding:0 14px 9px;white-space:nowrap}
+.legendSide .linkbtn{color:var(--ink2);font-size:11px}
+.legendSide .info{color:var(--warn);font-size:11px}
+.legendSide .info:empty{display:none}
+.legendWrap.off .legend{visibility:hidden}
+/* ---------- risk: level bars ---------- */
+.btn.icon.risk{padding:4px 6px}
+.btn.icon.risk.on{background:var(--ink);border-color:var(--ink)}
+#gLayers .outline{fill:none;stroke:#161616;stroke-width:.9px;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+#svgEx line.guide{stroke:#9b9b97;stroke-opacity:1;stroke-width:.9;stroke-dasharray:4 5}
+
+/* ---------- field report: text written in place ---------- */
+.rp{max-width:1180px}
+.rtext{min-width:80px;padding:1px 3px;border-radius:3px;border:1px solid transparent;white-space:pre-wrap;outline:none;cursor:text}
+.rtext:hover{border-color:var(--line2);background:#fff}
+.rtext:focus{border-color:var(--ink);background:#fff}
+.rtext:empty::before{content:attr(data-ph);color:var(--ink3)}
+.rtext.req:empty::before{color:var(--warn)}
+@media print{.rtext{border:0;padding:0}}

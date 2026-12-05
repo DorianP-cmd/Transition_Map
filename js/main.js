@@ -102,7 +102,7 @@ const JOKES = ["Respawn is not available in this version of the Earth.", "No sav
                "The planet has stopped responding. Wait, or force quit?", "Have you tried turning the climate off and on again?", "Insert coin to continue the Holocene."];
 function checkLost() {
   if (!R || exploded) return false;
-  const lost = S.entities.filter(e => e.states[P] === "lost" && kindShown(e) && !announced.has(`${R.id}:${e.id}:${P}`));
+  const lost = S.entities.filter(e => e.states[P] === "lost" && e.kind !== "driver" && kindShown(e) && !announced.has(`${R.id}:${e.id}:${P}`));
   if (!lost.length) return false;
   failedState(lost, false);
   return true;
@@ -125,14 +125,17 @@ function failedState(list, fromEdit) {
   const u = $("#fsUndo"); if (u) u.onclick = () => { close(); undo(); };
 }
 
-/* ---------- screenshot: the block as it is on screen, without any buttons, as a PNG ---------- */
-const dataUrlCache = {};
+/* ---------- screenshot: the block as it is on screen, without any buttons, as a PNG ----------
+   The map layers are painted onto a canvas here (with the same blending as on screen), and the network is laid
+   over them as a drawing. Browsers differ in how they draw pictures inside a picture, so nothing depends on that. */
+const dataUrlCache = {}, imgCache = {};
 async function toDataUrl(href) {
   if (!href || href.startsWith("data:")) return href;
   if (dataUrlCache[href]) return dataUrlCache[href];
   const b = await (await fetch(href)).blob();
   return dataUrlCache[href] = await new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(b); });
 }
+const loadImg = href => imgCache[href] || (imgCache[href] = new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error("image")); im.src = href; }));
 let fontCss = null;
 async function interCss() {          // the page's typeface, embedded so the picture looks the same
   if (fontCss !== null) return fontCss;
@@ -143,45 +146,87 @@ async function interCss() {          // the page's typeface, embedded so the pic
   } catch (_) { fontCss = ""; }
   return fontCss;
 }
+const shown = (el, stop) => { for (let p = el; p && p !== stop; p = p.parentElement) { const c = getComputedStyle(p); if (c.display === "none" || +c.opacity === 0) return false; } return true; };
+const opOf = el => +getComputedStyle(el).opacity;
+async function paintImage(x, im) {
+  const pic = await loadImg(im.getAttribute("href"));
+  x.drawImage(pic, +im.getAttribute("x") || 0, +im.getAttribute("y") || 0, +im.getAttribute("width"), +im.getAttribute("height"));
+}
+/* the pale copy of the terrain each lifted sheet lies on: grey, lighter, flatter, and only where the block is */
+async function ghostCanvas() {
+  const [W, H] = R.size, c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x = c.getContext("2d", { willReadFrequently: true });
+  x.drawImage(await loadImg(R.layers.base), 0, 0, W, H);
+  const d = x.getImageData(0, 0, W, H), p = d.data;
+  for (let i = 0; i < p.length; i += 4) {
+    let v = (0.2126 * p[i] + 0.7152 * p[i + 1] + 0.0722 * p[i + 2]) / 255 * 1.22;
+    v = Math.max(0, Math.min(1, (v - 0.5) * 0.62 + 0.5)) * 255;
+    p[i] = p[i + 1] = p[i + 2] = v;
+  }
+  x.putImageData(d, 0, 0);
+  const m = document.querySelector("#surfMask image");
+  if (m) { x.globalCompositeOperation = "destination-in"; x.drawImage(await loadImg(m.getAttribute("href")), 0, 0, W, H); }
+  return c;
+}
 async function takeShot() {
   if (!R) return;
   status("Making the picture…");
   const src = exploded ? $("#svgEx") : $("#svg"), box = src.getBoundingClientRect(), scale = 2;
-  const c = src.cloneNode(true);
-  c.querySelectorAll(".hd, title").forEach(x => x.remove());
-  c.querySelectorAll("#gOver").forEach(x => x.innerHTML = "");
-  /* images that are not visible are left out; the others are embedded */
-  const live = [...src.querySelectorAll("image")], copies = [...c.querySelectorAll("image")];
-  await Promise.all(copies.map(async (im, i) => {
-    const o = live[i], cs = o && getComputedStyle(o);
-    let hidden = !o || cs.display === "none" || +cs.opacity === 0;
-    for (let p = o && o.parentElement; p && p !== src && !hidden; p = p.parentElement) { const s = getComputedStyle(p); if (s.display === "none" || +s.opacity === 0) hidden = true; }
-    if (hidden && !im.closest("mask")) return im.remove();
-    try { im.setAttribute("href", await toDataUrl(im.getAttribute("href"))); } catch (_) { im.remove(); }
-  }));
-  const style = document.createElementNS(NS, "style");
-  style.textContent = `${await interCss()}
-    text{font-family:Inter,"Helvetica Neue",Arial,sans-serif}
-    .surfg{mix-blend-mode:multiply} .dim{opacity:.1}
-    image.ghost{filter:grayscale(1) brightness(1.22) contrast(.62)}
-    line.guide{stroke:#161616;stroke-opacity:.6;stroke-width:${2 * scale}px;stroke-dasharray:${7 * scale} ${6 * scale};vector-effect:non-scaling-stroke}
-    circle.joint{fill:#fff;stroke:#161616;stroke-width:${1.4 * scale}px;vector-effect:non-scaling-stroke}`;
-  c.insertBefore(style, c.firstChild);
-  c.setAttribute("width", Math.round(box.width * scale)); c.setAttribute("height", Math.round(box.height * scale));
-  if (!exploded) c.setAttribute("viewBox", src.getAttribute("viewBox"));
-  const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(c)], { type: "image/svg+xml" }));
+  const Wc = Math.round(box.width * scale), Hc = Math.round(box.height * scale);
+  const vb = src.viewBox.baseVal, k = Math.min(Wc / vb.width, Hc / vb.height);
+  const T = [k, 0, 0, k, (Wc - vb.width * k) / 2 - vb.x * k, (Hc - vb.height * k) / 2 - vb.y * k];
+  const sheet = (ty = 0) => { const c = document.createElement("canvas"); c.width = Wc; c.height = Hc; const x = c.getContext("2d"); x.setTransform(T[0], 0, 0, T[3], T[4], T[5] + ty * k); return [c, x]; };
+  const put = (dst, c, alpha, mode) => { dst.save(); dst.setTransform(1, 0, 0, 1, 0, 0); dst.globalAlpha = alpha; dst.globalCompositeOperation = mode || "source-over"; dst.drawImage(c, 0, 0); dst.restore(); };
+  /* a group of surface images: blended normally among themselves, then multiplied onto what lies below */
+  const surface = async (dst, g, ty) => {
+    const [c, x] = sheet(ty);
+    for (const im of g.querySelectorAll("image")) if (shown(im, g)) { x.globalAlpha = opOf(im); await paintImage(x, im); }
+    put(dst, c, opOf(g), "multiply");
+  };
   try {
-    const img = new Image(); img.decoding = "sync";
-    await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error("render")); img.src = url; });
-    const cv = document.createElement("canvas"); cv.width = Math.round(box.width * scale); cv.height = Math.round(box.height * scale);
-    const x = cv.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(img, 0, 0, cv.width, cv.height);
-    const blob = await new Promise(res => cv.toBlob(res, "image/png"));
+    const [out, ox] = sheet(); ox.save(); ox.setTransform(1, 0, 0, 1, 0, 0); ox.fillStyle = "#fff"; ox.fillRect(0, 0, Wc, Hc); ox.restore();
+    if (!exploded) {
+      for (const el of $("#gLayers").children) {
+        if (!shown(el, src)) continue;
+        if (el.tagName === "image") { ox.globalAlpha = opOf(el); await paintImage(ox, el); ox.globalAlpha = 1; }
+        else if (el.classList.contains("surfg")) await surface(ox, el, 0);
+      }
+    } else {
+      const ghost = await ghostCanvas();
+      for (const grp of $("#gExLayers").children) {
+        if (!/^XG_/.test(grp.id) || !shown(grp, src)) continue;
+        const ty = +((grp.getAttribute("transform") || "").match(/translate\(0 (-?[\d.]+)\)/) || [0, 0])[1];
+        const [c, x] = sheet(ty);
+        for (const el of grp.children) {
+          if (!shown(el, grp)) continue;
+          if (el.tagName === "image" && el.classList.contains("ghost")) x.drawImage(ghost, 0, 0, R.size[0], R.size[1]);
+          else if (el.tagName === "image") { x.globalAlpha = opOf(el); await paintImage(x, el); x.globalAlpha = 1; }
+          else if (el.classList.contains("surfg")) await surface(x, el, ty);
+        }
+        put(ox, c, opOf(grp));
+      }
+    }
+    /* the drawing on top: outline, groups, relations, elements, labels; no pictures inside it */
+    const c = src.cloneNode(true);
+    c.querySelectorAll("image, mask, .hd, title, animate").forEach(x => x.remove());
+    c.querySelectorAll("[mask]").forEach(x => x.removeAttribute("mask"));
+    c.querySelectorAll("#gOver").forEach(x => x.innerHTML = "");
+    const style = document.createElementNS(NS, "style");
+    style.textContent = `${await interCss()}
+      text{font-family:Inter,"Helvetica Neue",Arial,sans-serif} .dim{opacity:.1}
+      .outline{fill:none;stroke:#161616;stroke-width:${0.9 * scale}px;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+      line.guide{stroke:#9b9b97;stroke-width:${0.9 * scale}px;stroke-dasharray:${4 * scale} ${5 * scale};vector-effect:non-scaling-stroke}`;
+    c.insertBefore(style, c.firstChild);
+    c.setAttribute("width", Wc); c.setAttribute("height", Hc); c.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.width} ${vb.height}`);
+    const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(c)], { type: "image/svg+xml" }));
+    try { const top = await loadImg(url); ox.save(); ox.setTransform(1, 0, 0, 1, 0, 0); ox.drawImage(top, 0, 0, Wc, Hc); ox.restore(); }
+    finally { URL.revokeObjectURL(url); delete imgCache[url]; }
+    const blob = await new Promise(res => out.toBlob(res, "image/png"));
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
     a.download = `Transitions_${R.id}_${exploded ? "layers" : PER[P].replace("–", "-")}_${SCN}.png`;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     status("Saved " + a.download);
-  } catch (_) { status("The picture could not be made in this browser"); }
-  finally { URL.revokeObjectURL(url); }
+  } catch (err) { status("The picture could not be made in this browser"); }
 }
 
 /* ---------- left panes ---------- */
@@ -224,10 +269,10 @@ function openWorkspace(region) {
   sel = null; msel.clear(); trace = null; connect = false; connectFrom = null; riskView = false; solo = null; namesMode = null; mapHidden = false;
   hiddenKinds.clear(); filt.type = filt.status = null;
   exploded = false; tempBefore = null;
-  $("#canvas").classList.remove("hidden"); $("#canvasEx").classList.add("hidden"); $("#tools").classList.remove("off"); $("#legend").classList.remove("off"); $("#viewCtl").classList.remove("hidden");
+  $("#canvas").classList.remove("hidden"); $("#canvasEx").classList.add("hidden"); $("#tools").classList.remove("off"); $(".legendWrap").classList.remove("off"); $("#viewCtl").classList.remove("hidden");
   gbif.state = "idle"; gbif.items = []; gbif.live = false; gbif.err = "";
   /* one surface layer to start with: the IUCN ecosystems where the package has them, else the vegetation */
-  SURFACE.forEach(k => LS[k].on = false); LS[hasLayer("efg") ? "efg" : "landcover"].on = true; LS.base.on = true;
+  SURFACE.forEach(k => LS[k].on = false); LS[hasLayer("efg") ? "efg" : "landcover"].on = true; LS.base.on = true; LS.base.mode = "clay";
 
   document.title = "Transitions · " + R.name;
   $("#regionName").textContent = R.name;
@@ -336,6 +381,7 @@ function intro() {
 }
 
 /* ---------- start ---------- */
+const isTyping = () => { const a = document.activeElement; return !!a && (/INPUT|TEXTAREA|SELECT/.test(a.tagName) || a.isContentEditable); };
 async function boot() {
   intro();
   wireSlider();
@@ -390,14 +436,13 @@ async function boot() {
     trace = trace ? null : "both"; toolbar(); render();
   };
   $("#btnRisk").onclick = () => { riskView = !riskView; toolbar(); buildLegend(); render(); };
-  $("#btnMap").onclick = () => { mapHidden = !mapHidden; toolbar(); applyLayers(); };
   $("#btnWide").onclick = () => { const on = $("main").classList.toggle("wide"); $("#btnWide").title = on ? "Show the library" : "Hide the library"; render(); };
   $("#spread").oninput = ev => setSpread(+ev.target.value / 100);
 
   /* block: drawing a box selects what is inside it; Space + drag (or the middle or right mouse button) moves the view */
   const cv = $("#canvas");
   let spaceDown = false;
-  addEventListener("keydown", ev => { if (ev.code === "Space" && !/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement.tagName)) { if (!spaceDown) { spaceDown = true; svg.classList.add("panmode"); } ev.preventDefault(); } });
+  addEventListener("keydown", ev => { if (ev.code === "Space" && !isTyping() && !/BUTTON/.test(document.activeElement.tagName)) { if (!spaceDown) { spaceDown = true; svg.classList.add("panmode"); } ev.preventDefault(); } });
   addEventListener("keyup", ev => { if (ev.code === "Space") { spaceDown = false; svg.classList.remove("panmode"); } });
   cv.addEventListener("contextmenu", ev => ev.preventDefault());
   cv.addEventListener("pointerdown", ev => {
@@ -458,7 +503,7 @@ async function boot() {
   /* keyboard */
   addEventListener("keydown", ev => {
     if (!R || !$("#start").classList.contains("hidden")) { if (ev.key === "Escape" && R) $("#start").classList.add("hidden"); return; }
-    const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+    const typing = isTyping();
     const mod = ev.ctrlKey || ev.metaKey, k = ev.key.toLowerCase();
     if (mod && k === "z") { if (!typing) { ev.preventDefault(); undo(); } return; }
     if (typing) return;

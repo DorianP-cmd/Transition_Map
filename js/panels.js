@@ -268,22 +268,22 @@ function buildLayers() {
   const order = ["efg", "landcover", "temp", "prec", "hydro", "base", "network"];
   $("#layerList").innerHTML = `
     <div class="exrow"><span>Exploded view</span><button class="sw ${exploded ? "on" : ""}" id="swEx" aria-label="Exploded view"></button></div>` +
-    order.filter(k => hasLayer(k) && !(exploded && k === "network")).map(k => {
+    order.filter(k => hasLayer(k)).map(k => {
       const m = LAYER_META[k], s = LS[k], on = layerOn(k);
       return `<div class="layer ${on ? "" : "is-off"}" data-k="${k}">
         <div class="top"><input type="checkbox" ${s.on ? "checked" : ""} aria-label="Show ${m.name}"><span class="name">${m.name}</span><span class="badge ${m.cls}">${m.badge}</span></div>
-        ${k === "temp" ? rampOf(R.tempScale) : ""}${k === "prec" ? precBox() : ""}${k === "landcover" ? lcLegend() : ""}${k === "efg" ? efgLegend() : ""}
+        ${k === "temp" ? rampOf(R.tempScale) : ""}${k === "prec" ? precBox() : ""}${k === "landcover" ? lcLegend() : ""}${k === "efg" ? efgLegend() : ""}${k === "base" && R.layers.landscape ? `<div class="seg mini" id="baseSeg"><button data-m="clay" class="${LS.base.mode !== "landscape" ? "on" : ""}">Clay</button><button data-m="landscape" class="${LS.base.mode === "landscape" ? "on" : ""}">Landscape</button></div>` : ""}
         <div class="slider"><input type="range" min="0" max="100" value="${Math.round(s.op * 100)}" aria-label="Opacity of ${m.name}"><span>${Math.round(s.op * 100)}%</span></div></div>`;
     }).join("");
   $("#swEx").onclick = () => setExploded(!exploded);
   $$("#precSeg button").forEach(b => b.onclick = () => { precMode = b.dataset.m; buildLayers(); applyLayers(); });
+  $$("#baseSeg button").forEach(b => b.onclick = () => { setBaseMode(b.dataset.m); buildLayers(); });
   $$("#layerList .layer").forEach(d => {
     const k = d.dataset.k, s = LS[k];
     d.querySelector("input[type=checkbox]").onchange = ev => {
       s.on = ev.target.checked;
       /* ecosystems, vegetation, temperature and precipitation each colour the whole block, so on the flat block one shows at a time */
       if (s.on && !exploded && SURFACE.includes(k)) SURFACE.filter(c => c !== k).forEach(c => LS[c].on = false);
-      if (s.on && mapHidden && k !== "network") { mapHidden = false; toolbar(); }
       buildLayers(); applyLayers();
     };
     d.querySelector("input[type=range]").oninput = ev => { s.op = ev.target.value / 100; d.querySelector(".slider span").textContent = ev.target.value + "%"; applyLayers(); };
@@ -447,7 +447,7 @@ function inspector() {
 function setState(e, i, v) {
   const was = e.states[i];
   e.states[i] = v; save(); render(); inspector(); buildLib();
-  if (v === "lost" && was !== "lost" && i === P) failedState([e], true);
+  if (v === "lost" && was !== "lost" && i === P && e.kind !== "driver") failedState([e], true);       // a lost hazard is good news
 }
 function multiPanel(box) {
   const list = [...msel].map(byId).filter(Boolean);
@@ -514,7 +514,9 @@ const opt = (list, cur, val) => list.map((x, i) => { const v = val ? val(x, i) :
 function reportHTML() {
   const by = k => S.entities.filter(e => e.kind === k);
   const states = e => `<span class="rstates">${[0, 1, 2].map(i => `<select class="rsel" data-e="${e.id}" data-f="state" data-i="${i}" title="${PER[i]}">${opt(STATES, e.states[i])}</select>`).join("<i>→</i>")}</span>`;
-  const memo = e => [esc(e.memo), e.src ? `<span class="dimtxt">Source: ${esc(e.src)}</span>` : ""].filter(Boolean).join("<br>") || "–";
+  /* text written in place: what is typed is saved as it is typed */
+  const ed = (o, f, ph, req) => `<div class="rtext${req ? " req" : ""}" contenteditable="plaintext-only" spellcheck="false" data-${o.from ? "r" : "e"}="${o.id}" data-f="${f}" data-ph="${ph}">${esc(o[f])}</div>`;
+  const reason = e => ed(e, "note", "–"), source = e => ed(e, "src", "–"), memo = e => ed(e, "memo", "–");
   const name = e => `<button class="rname" data-go="e" data-id="${e.id}">${e.kind === "species" ? `<i>${esc(e.code)}</i>` : e.code ? `<b>${esc(e.code)}</b>` : `<b>${esc(e.label)}</b>`}</button>`;
   const rows = (list, cols) => list.length ? `<table class="stack"><thead><tr>${cols.map(c => `<th>${c[0]}</th>`).join("")}</tr></thead><tbody>${list.map(e => `<tr>${cols.map(c => `<td>${c[1](e)}</td>`).join("")}</tr>`).join("")}</tbody></table>` : `<p class="empty">None yet.</p>`;
   const loc = e => { const v = sample(e.x, e.y); return v && v.t ? v.t.map(t => t.toFixed(1)).join(" → ") + " °C" : "–"; };
@@ -530,19 +532,19 @@ function reportHTML() {
       <div><h2>To resolve · ${need.length}</h2>${need.length ? `<ul class="olist">${need.map(li).join("")}</ul>` : `<p class="empty">Nothing open.</p>`}</div>
       <div><h2>Worth a look · ${hint.length}</h2>${hint.length ? `<ul class="olist">${hint.map(li).join("")}</ul>` : `<p class="empty">Nothing.</p>`}</div>
     </div>
-    <h2>Ecosystems</h2>${rows(by("efg"), [["Code", name], ["Functional group", e => esc(e.label)], ["Temperature here", loc], ["State", states], ["Reasoning", e => esc(e.note) || "–"], ["Notes", memo]])}
+    <h2>Ecosystems</h2>${rows(by("efg"), [["Code", name], ["Functional group", e => esc(e.label)], ["Temperature here", loc], ["State", states], ["Reasoning", reason], ["Source", source], ["Notes", memo]])}
     <h2>Species</h2>${rows(by("species"), [["Species", name], ["Name", e => esc(e.label)], ["", e => `<select class="rsel" data-e="${e.id}" data-f="taxon">${opt([["flora", "Flora"], ["fauna", "Fauna"]], e.taxon, x => x[0])}</select>`],
       ["Threat status", e => `<select class="rsel" data-e="${e.id}" data-f="rl"><option value="">not set</option>${opt(Object.keys(RED_LIST).map(c => [c, c + " · " + RED_LIST[c].name]), e.rl ? e.rl.code : "", x => x[0])}</select>`],
-      ["State", states], ["Reasoning", e => esc(e.note) || "–"], ["Notes", memo]])}
-    <h2>Hazards and drivers</h2>${rows(by("driver"), [["Driver", name], ["IUCN driver class", e => esc(e.cls || "–")], ["State", states], ["Notes", memo]])}
-    <h2>Human assets and flows</h2>${rows(by("human").concat(by("flow")), [["Element", name], ["Kind", e => KINDS[e.kind].one], ["State", states], ["Reasoning", e => esc(e.note) || "–"], ["Notes", memo]])}
-    <h2>Interventions</h2>${rows(by("intervention"), [["Intervention", name], ["State", states], ["What it does", e => esc(e.note) || "–"], ["Notes", memo]])}
+      ["State", states], ["Reasoning", reason], ["Source", source], ["Notes", memo]])}
+    <h2>Hazards and drivers</h2>${rows(by("driver"), [["Driver", name], ["IUCN driver class", e => esc(e.cls || "–")], ["State", states], ["How it shows here", reason], ["Source", source], ["Notes", memo]])}
+    <h2>Human assets and flows</h2>${rows(by("human").concat(by("flow")), [["Element", name], ["Kind", e => KINDS[e.kind].one], ["State", states], ["Reasoning", reason], ["Source", source], ["Notes", memo]])}
+    <h2>Interventions</h2>${rows(by("intervention"), [["Intervention", name], ["State", states], ["What it does", reason], ["Source", source], ["Notes", memo]])}
     <h2>Relations</h2>${rows(rel, [["From", r => name(byId(r.from))],
       ["", r => `<select class="rsel rtype" data-r="${r.id}" data-f="type" style="color:${REL_TYPES[r.type].c}">${opt(Object.keys(REL_TYPES).map(k => [k, REL_TYPES[k].label]), r.type, x => x[0])}</select>`],
       ["To", r => name(byId(r.to))],
       ["Evidence", r => `<select class="rsel" data-r="${r.id}" data-f="status">${opt(Object.keys(STATUS).map(k => [k, STATUS[k].label]), r.status, x => x[0])}</select>`],
       ["Strength", r => `<span class="rstates">${[0, 1, 2].map(i => `<select class="rsel" data-r="${r.id}" data-f="int" data-i="${i}" title="${PER[i]}">${opt(INTENSITY, r.int[i], (x, k) => k)}</select>`).join("<i>→</i>")}</span>`],
-      ["Because", r => esc(r.because) || `<span class="warn">missing</span>`], ["Source", r => esc(r.src) || (STATUS[r.status].needsSource ? `<span class="warn">missing</span>` : "–")],
+      ["Because", r => ed(r, "because", "missing", true)], ["Source", r => ed(r, "src", STATUS[r.status].needsSource ? "missing" : "–", STATUS[r.status].needsSource)],
       ["", r => `<button class="rdel noprint" data-del="${r.id}" title="Delete this relation">×</button>`]])}
     <h2>Risk by period</h2>${rows(S.entities.filter(e => [0, 1, 2].some(p => riskLevel(e, p).lvl >= 0)), [["Element", name],
       ["Vulnerability", e => `<select class="rsel" data-e="${e.id}" data-f="vuln">${opt([1, 2, 3].map(v => [v, LEVELS[v]]), e.vuln, x => x[0])}</select>`]].concat(PER.map((p, i) => [p, e => { const l = riskLevel(e, i).lvl; return l < 0 ? "–" : `<span class="lvl" style="background:${LEVEL_COLORS[l]};color:${l > 1 ? "#fff" : "#222"}">${LEVELS[l]}</span>`; }])))}
@@ -552,6 +554,7 @@ function reportHTML() {
       <tr><td><b>Coordinates</b></td><td>${bb ? `${bb[0].toFixed(3)}–${bb[1].toFixed(3)}° N, ${bb[2].toFixed(3)}–${bb[3].toFixed(3)}° E` : "–"} <span class="dimtxt">· the area GBIF searches for species</span></td></tr>
       <tr><td><b>Scenario</b></td><td>${esc(SCN)} · ${esc((SCENARIOS.find(x => x.label === SCN) || {}).name || "")}</td></tr></tbody></table>`;
 }
+const selKey = () => sel && (sel.t === "e" || sel.t === "r") ? sel.id : null;
 function openReport() {
   const o = $("#report");
   const draw = () => {
@@ -573,6 +576,14 @@ function openReport() {
         else if (f === "rl") e.rl = v ? { code: v, scope: e.rl ? e.rl.scope : "own", src: e.rl ? e.rl.src : "" } : null;
       }
       save(); render(); inspector(); buildLib(); draw();
+    });
+    $$("#report .rtext").forEach(t => {
+      t.oninput = () => {
+        const o = t.dataset.r ? relById(t.dataset.r) : byId(t.dataset.e); if (!o) return;
+        o[t.dataset.f] = t.innerText.replace(/\n$/, ""); saveQuiet(); render();
+        if (selKey() === (t.dataset.r || t.dataset.e)) inspector();
+      };
+      t.onkeydown = ev => { if (ev.key === "Escape") t.blur(); };
     });
     $$("#report [data-del]").forEach(b => b.onclick = () => { S.relations = S.relations.filter(r => r.id !== b.dataset.del); if (sel && sel.id === b.dataset.del) sel = null; save(); render(); inspector(); draw(); });
     $$("#report [data-go]").forEach(b => b.onclick = () => { o.classList.add("hidden"); hiddenKinds.clear(); filt.type = filt.status = null; buildLegend(); toolbar(); select({ t: b.dataset.go, id: b.dataset.id }); });

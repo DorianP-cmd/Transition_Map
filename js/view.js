@@ -235,12 +235,6 @@ function render() {
         text(w / 2 - 6 + tw / 2, y0 + 0.5, tag[0], { "font-size": 8.5, "text-anchor": "middle", fill: tag[1], "font-weight": 700 });
       }
     }
-    /* isolate: where each element sits in the cascade */
-    if (ts && e.id !== sel.id && ts.n.has(e.id)) {
-      const pr = ts.up.has(e.id), lab = pr ? "prior" : "next", tw = 32;
-      mk("rect", { x: x0 + 10, y: y0 - 11, width: tw, height: 14, rx: 7, fill: pr ? "#fff" : "#161616", stroke: "#161616" }, g);
-      text(x0 + 10 + tw / 2, y0, lab, { "font-size": 8.5, "text-anchor": "middle", fill: pr ? "#161616" : "#fff", "font-weight": 700 });
-    }
     /* connection handles: appear on hover; drag from one to another element to draw a relation */
     if (!multi) for (const [hx, hy] of [[0, y0 - 8], [w / 2 + 8, 0], [0, h / 2 + 8], [x0 - 8, 0]]) {
       const hd = mk("circle", { class: "hd", cx: hx, cy: hy, r: 4.2 }, g);
@@ -249,6 +243,7 @@ function render() {
     attachNode(g, e);
   }
   status();
+  if (exploded) drawNetworkSheet();
 }
 
 /* ---------- groups: a tinted rounded rectangle behind a chain of elements, named at its top left ---------- */
@@ -411,29 +406,41 @@ const layerOn = k => hasLayer(k) && (solo ? solo === k : LS[k].on);
 let mapHidden = false;                                 // toolbar: hide every map layer, so only the network is left
 /* Surface layers sit in their own group, which is multiplied onto the terrain as a whole: inside it the periods
    blend normally, so dragging the time slider fades one period into the next without the colours washing out. */
+/* The base: the clay render, or the coloured landscape render where the package has one. Around the block, the surrounding
+   terrain as a light wireframe (layer_context.png), and the block's edges as a fine outline. */
+const baseHref = () => LS.base.mode === "landscape" && R.layers.landscape ? R.layers.landscape : R.layers.base;
+const baseName = () => LS.base.mode === "landscape" && R.layers.landscape ? "Landscape" : "Terrain";
+function setBaseMode(m) {
+  LS.base.mode = m;
+  ["imgBase", "X_base"].forEach(id => { const el = document.getElementById(id); if (el) el.setAttribute("href", baseHref()); });
+  explodedLabels();
+}
 function buildLayerImages() {
   const [W, H] = R.size;
   resetView(); applyView();
   const img = (parent, id, href, cls) => href ? mk("image", Object.assign({ id, href, x: 0, y: 0, width: W, height: H, preserveAspectRatio: "none" }, cls ? { class: cls } : {}), parent) : null;
   const surf = (parent, id) => mk("g", { id, class: "surfg" }, parent);
   const g = $("#gLayers"); g.innerHTML = "";
-  img(g, "imgBase", R.layers.base);
+  if (R.layers.context && R.contextBox) { const [cx, cy, cw, ch] = R.contextBox; mk("image", { id: "imgContext", href: R.layers.context, x: cx, y: cy, width: cw, height: ch, preserveAspectRatio: "none" }, g); }
+  img(g, "imgBase", baseHref());
   img(surf(g, "LG_efg"), "L_efg", R.layers.efg); img(surf(g, "LG_landcover"), "L_landcover", R.layers.landcover);
   const gt = surf(g, "LG_temp"), gp = surf(g, "LG_prec");
   R.layers.temp.forEach((f, i) => img(gt, `L_temp_${i}`, f));
   for (const c of ["prec", "precs"]) R.layers[c].forEach((f, i) => img(gp, `L_${c}_${i}`, f));
   img(g, "L_hydro", R.layers.hydro);
+  if (R.outline && R.outline.length) { const go = mk("g", { id: "gOutline" }, g); R.outline.forEach(pl => mk("polyline", { points: pl.map(p => p.join(",")).join(" "), class: "outline" }, go)); }
 
   /* Exploded view: the same images, lifted one above the other. Each lifted sheet lies on a pale copy of the terrain surface. */
-  const order = ["base", "hydro", "prec", "temp", "landcover", "efg"].filter(k => k === "base" || hasLayer(k));
+  const order = ["base", "hydro", "prec", "temp", "landcover", "efg", "network"].filter(k => k === "base" || hasLayer(k));
   const gx = $("#gExLayers"); gx.innerHTML = "";
   const maskSrc = R.values.lc || R.values.temp || R.layers.temp.find(Boolean) || R.layers.landcover;
   if (maskSrc) { const m = mk("mask", { id: "surfMask", "mask-type": "alpha", maskUnits: "userSpaceOnUse", x: 0, y: 0, width: W, height: H }, mk("defs", {}, gx)); m.style.maskType = "alpha"; img(m, "", maskSrc); }
   order.forEach(k => {
     const grp = mk("g", { id: "XG_" + k }, gx);
-    if (k === "base") return img(grp, "X_base", R.layers.base);
+    if (k === "base") return img(grp, "X_base", baseHref());
     const ghost = img(grp, "", R.layers.base, "ghost"); if (maskSrc) ghost.setAttribute("mask", "url(#surfMask)");
     if (k === "hydro") return img(grp, "X_hydro", R.layers.hydro);
+    if (k === "network") return mk("g", { id: "XN" }, grp);
     const sg = surf(grp, "XS_" + k);
     if (k === "temp") R.layers.temp.forEach((f, j) => img(sg, `X_temp_${j}`, f));
     else if (k === "prec") ["prec", "precs"].forEach(c => R.layers[c].forEach((f, j) => img(sg, `X_${c}_${j}`, f)));
@@ -454,19 +461,56 @@ function layoutExploded() {
   $("#svgEx").setAttribute("viewBox", `${-70 * k} ${-n * gap - 0.04 * H} ${W + 460 * k} ${H + n * gap + 0.06 * H}`);
   exLayout.order.forEach((k, i) => { const grp = $("#XG_" + k); if (grp) grp.setAttribute("transform", `translate(0 ${-i * gap})`); });
   const sl = $("#spread"); if (sl && document.activeElement !== sl) sl.value = Math.round(sp * 100);
-  exGuides(); explodedLabels();
+  exGuides(); explodedLabels(); drawNetworkSheet();
+}
+/* The top sheet of the exploded view: the network alone, as lines of flow between points, without boxes or colours.
+   Thicker = stronger in this period; the dashes run in the direction of the relation. */
+function drawNetworkSheet() {
+  const g = $("#XN"); if (!g || !exploded) return;
+  g.innerHTML = "";
+  const u = exUnit(), deg = {};
+  const rels = S.relations.filter(r => relActiveAt(r, P) && byId(r.from) && byId(r.to));
+  /* elements placed beside the block (a hazard up in the white space) are pulled onto the sheet's nearest edge */
+  const C = R.corners ? ["sw", "se", "ne", "nw"].map(k => R.corners[k]) : null;
+  const ctr = C ? [C.reduce((t, c) => t + c[0], 0) / 4, C.reduce((t, c) => t + c[1], 0) / 4] : null;
+  const Q = C ? C.map(c => [ctr[0] + (c[0] - ctr[0]) * 0.96, ctr[1] + (c[1] - ctr[1]) * 0.96]) : null;
+  const inside = (x, y) => { let o = false; for (let i = 0, j = 3; i < 4; j = i++) { const [xi, yi] = Q[i], [xj, yj] = Q[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) o = !o; } return o; };
+  const onSheet = e => {
+    if (!Q || inside(e.x, e.y)) return [e.x, e.y];
+    let best = null, bd = Infinity;
+    for (let i = 0; i < 4; i++) {
+      const [ax, ay] = Q[i], [bx, by] = Q[(i + 1) % 4], dx = bx - ax, dy = by - ay;
+      const t = Math.max(0, Math.min(1, ((e.x - ax) * dx + (e.y - ay) * dy) / (dx * dx + dy * dy))), px = ax + t * dx, py = ay + t * dy, d = Math.hypot(e.x - px, e.y - py);
+      if (d < bd) { bd = d; best = [px, py]; }
+    }
+    return best;
+  };
+  const pos = {}; S.entities.forEach(e => pos[e.id] = onSheet(e));
+  rels.forEach(r => { deg[r.from] = (deg[r.from] || 0) + 1; deg[r.to] = (deg[r.to] || 0) + 1; });
+  for (const r of rels) {
+    const [ax, ay] = pos[r.from], [bx, by] = pos[r.to], w = [0, 1.2, 2, 3][r.int[P]] * u;
+    const mx = (ax + bx) / 2, my = (ay + by) / 2, nx = -(by - ay), ny = bx - ax;
+    const d = `M${ax},${ay} Q${mx + nx * 0.12},${my + ny * 0.12} ${bx},${by}`;
+    mk("path", { d, fill: "none", stroke: "#161616", "stroke-opacity": 0.22, "stroke-width": w + 1.2 * u, "stroke-linecap": "round" }, g);
+    const f = mk("path", { d, fill: "none", stroke: "#161616", "stroke-width": w, "stroke-linecap": "round", "stroke-dasharray": `${2 * u} ${7 * u}` }, g);
+    mk("animate", { attributeName: "stroke-dashoffset", from: 0, to: -9 * u, dur: "0.9s", repeatCount: "indefinite" }, f);
+  }
+  for (const e of S.entities) {
+    if (!deg[e.id] && !presentAt(e, P)) continue;
+    const r = (2.2 + Math.min(4, deg[e.id] || 0) * 0.8) * u;
+    const [x, y] = pos[e.id];
+    mk("circle", { cx: x, cy: y, r: r + 1.6 * u, fill: "#fff" }, g);
+    mk("circle", { cx: x, cy: y, r, fill: deg[e.id] ? "#161616" : "#9a9a96" }, g);
+  }
 }
 function setSpread(v) { SPREAD = v; uiSave(); layoutExploded(); }
-/* The four corners, carried up through the stack: bold dashed verticals with a joint at every sheet. */
+/* The four corners, carried up through the stack: thin grey dashed verticals. */
 function exGuides() {
   const g = $("#gExGuides"); if (!g) return;
   g.innerHTML = "";
   if (!R.corners) return;
   const { n, gap } = exLayout, u = exUnit();
-  for (const c of Object.values(R.corners)) {
-    mk("line", { x1: c[0], y1: c[1], x2: c[0], y2: c[1] - n * gap, class: "guide" }, g);
-    for (let i = 0; i <= n; i++) mk("circle", { cx: c[0], cy: c[1] - i * gap, r: 3.2 * u, class: "joint" }, g);
-  }
+  for (const c of Object.values(R.corners)) mk("line", { x1: c[0], y1: c[1], x2: c[0], y2: c[1] - n * gap, class: "guide" }, g);
 }
 function exUnit() {      // one screen pixel in drawing units, so lines and labels keep their size however tall the stack is
   const box = $("#svgEx").getBoundingClientRect(), vb = $("#svgEx").viewBox.baseVal;
@@ -487,33 +531,27 @@ function applyTime() {
 function applyLayers() {
   const set = (id, k) => { const el = $("#" + id); if (el) el.style.opacity = layerOn(k) ? LS[k].op : 0; };
   const setX = (id, k) => { const el = $("#" + id); if (el) el.style.opacity = layerOn(k) ? Math.min(1, LS[k].op * 1.25) : 0; };
-  set("imgBase", "base"); set("LG_efg", "efg"); set("LG_landcover", "landcover"); set("LG_temp", "temp"); set("LG_prec", "prec"); set("L_hydro", "hydro");
+  set("imgBase", "base"); set("imgContext", "base"); set("gOutline", "base"); set("LG_efg", "efg"); set("LG_landcover", "landcover"); set("LG_temp", "temp"); set("LG_prec", "prec"); set("L_hydro", "hydro");
   setX("XS_efg", "efg"); setX("XS_landcover", "landcover"); setX("XS_temp", "temp"); setX("XS_prec", "prec"); setX("X_hydro", "hydro");
   $("#gLayers").style.display = mapHidden ? "none" : "";
   applyTime();
   for (const k of exLayout.order) { const grp = $("#XG_" + k); if (grp) grp.style.opacity = layerOn(k) ? 1 : 0.12; }
   explodedLabels(); render();
 }
-/* Labels of the exploded view: an arrow points at each sheet's corner, with a number and the layer's name. */
+/* Labels of the exploded view: a dot on each sheet's corner, a leader line, the layer's name and the kind of data. */
 function explodedLabels() {
-  const names = { efg: "Ecosystems (IUCN)", landcover: "Vegetation", temp: "Temperature · " + PER[P], prec: (precNow() === "precs" ? "Summer rain · " : "Rain per year · ") + PER[P], hydro: "Hydrology", base: "Terrain" };
+  const names = { efg: "Ecosystems (IUCN)", landcover: "Vegetation", temp: "Temperature · " + PER[P], prec: (precNow() === "precs" ? "Summer rain · " : "Rain per year · ") + PER[P], hydro: "Hydrology", base: baseName(), network: "Network · " + PER[P] };
   const [W, H] = R.size, g = $("#gExLabels"); g.innerHTML = "";
-  const u = exUnit() * 0.78;
+  const u = exUnit() * 0.72;
   const anchor = R.corners && R.corners.ne ? R.corners.ne : [W * 0.97, H * 0.5];
-  const N = exLayout.order.length;
   exLayout.order.forEach((k, i) => {
-    const x = anchor[0], y = anchor[1] - i * exLayout.gap, on = layerOn(k), x2 = W + 46 * u, y2 = y - 30 * u;
+    const x = anchor[0], y = anchor[1] - i * exLayout.gap, on = k === "base" || layerOn(k), x2 = W + 34 * u, y2 = y - 26 * u;
     const grp = mk("g", { opacity: on ? 1 : 0.3 }, g);
-    const ang = Math.atan2(y2 - y, x2 - 26 * u - x), ah = 11 * u, aw = 5 * u;
-    const tip = [x + Math.cos(ang) * 5 * u, y + Math.sin(ang) * 5 * u], bx = tip[0] + Math.cos(ang) * ah, by = tip[1] + Math.sin(ang) * ah;
-    mk("polyline", { points: `${bx},${by} ${x2 - 26 * u},${y2} ${x2},${y2}`, fill: "none", stroke: "#161616", "stroke-width": 2 * u, "stroke-linejoin": "round" }, grp);
-    mk("path", { d: `M${tip[0]},${tip[1]} L${bx - Math.sin(ang) * aw},${by + Math.cos(ang) * aw} L${bx + Math.sin(ang) * aw},${by - Math.cos(ang) * aw} Z`, fill: "#161616" }, grp);
-    const num = String(N - i).padStart(2, "0");
-    mk("rect", { x: x2 + 6 * u, y: y2 - 11 * u, width: 26 * u, height: 22 * u, rx: 4 * u, fill: "#161616" }, grp);
-    mk("text", { x: x2 + 19 * u, y: y2 + 4.6 * u, "font-size": 12.5 * u, "font-weight": 700, fill: "#fff", "text-anchor": "middle", "font-family": "ui-monospace,Menlo,Consolas,monospace" }, grp).textContent = num;
-    mk("text", { x: x2 + 40 * u, y: y2 + 6 * u, "font-size": 19 * u, "font-weight": 700, fill: "#161616" }, grp).textContent = names[k];
+    mk("circle", { cx: x, cy: y, r: 3 * u, fill: "#161616" }, grp);
+    mk("polyline", { points: `${x},${y} ${x2 - 22 * u},${y2} ${x2},${y2}`, fill: "none", stroke: "#161616", "stroke-width": u }, grp);
+    mk("text", { x: x2 + 8 * u, y: y2 - 2 * u, "font-size": 19 * u, "font-weight": 700, fill: "#161616" }, grp).textContent = names[k];
     const meta = LAYER_META[k];
-    mk("text", { x: x2 + 40 * u, y: y2 + 25 * u, "font-size": 13 * u, fill: "#666" }, grp).textContent = meta ? meta.badge : "";
+    mk("text", { x: x2 + 8 * u, y: y2 + 19 * u, "font-size": 13.5 * u, fill: "#666" }, grp).textContent = meta ? meta.badge : "";
   });
 }
 let tempBefore = null;
@@ -522,7 +560,7 @@ function setExploded(on) {
   if (!on && exploded && tempBefore !== null) { SURFACE.forEach((c, i) => LS[c].on = tempBefore[i]); tempBefore = null; }
   exploded = on;
   $("#canvas").classList.toggle("hidden", on); $("#canvasEx").classList.toggle("hidden", !on);
-  $("#tools").classList.toggle("off", on); $("#legend").classList.toggle("off", on); $("#viewCtl").classList.toggle("hidden", on);
+  $("#tools").classList.toggle("off", on); $(".legendWrap").classList.toggle("off", on); $("#viewCtl").classList.toggle("hidden", on);
   if (on) { setConnect(false); select(null); }
   buildLayers(); layoutExploded(); applyLayers();
 }
@@ -543,7 +581,6 @@ function buildLegend() {
 function toolbar() {
   $("#btnIso").classList.toggle("on", !!trace);
   $("#btnRisk").classList.toggle("on", riskView);
-  $("#btnMap").classList.toggle("on", mapHidden);
   $("#kindChips").innerHTML = Object.keys(KINDS).map(k => `<button class="chip ${hiddenKinds.has(k) ? "" : "on"}" data-k="${k}" title="Show or hide ${KINDS[k].label.toLowerCase()}"><i style="background:${KINDS[k].c}">${iconSvg(k, k === "species" ? 13 : 11)}</i>${KINDS[k].label}</button>`).join("");
   $$("#kindChips .chip").forEach(b => b.onclick = () => { const k = b.dataset.k; hiddenKinds.has(k) ? hiddenKinds.delete(k) : hiddenKinds.add(k); toolbar(); render(); });
 }
@@ -551,14 +588,6 @@ let flash = "";
 function status(msg) {
   if (msg !== undefined) { flash = msg; setTimeout(() => { flash = ""; status(); }, 2200); }
   const box = $("#msg");
-  if (!flash && trace && !linking && !connect) {
-    /* isolate: the small line under the toolbar names the two directions; each can be shown alone */
-    box.classList.add("live");
-    box.innerHTML = `<button data-d="up" class="${trace === "up" ? "on" : ""}">prior = depends on</button><span>·</span><button data-d="down" class="${trace === "down" ? "on" : ""}">next = affects</button>`;
-    $$("#msg button").forEach(b => b.onclick = () => { trace = trace === b.dataset.d ? "both" : b.dataset.d; render(); });
-    return;
-  }
-  box.classList.remove("live");
   box.textContent = flash || (linking ? "Drop it on the element it points to"
     : connect ? (connectFrom ? "Now click the element it points to" : "Click the element the relation starts from")
     : riskView ? "Risk = pressure from threats × the vulnerability you rate" : "");
