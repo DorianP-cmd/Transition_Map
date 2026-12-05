@@ -231,7 +231,7 @@ async function shotCanvas(scale) {
         put(ox, c, opOf(grp));
       }
     }
-    /* the drawing on top: outline, groups, relations, elements, labels; no pictures inside it */
+    /* the drawing on top: outline, relations, elements, labels; no pictures inside it */
     const c = src.cloneNode(true);
     c.querySelectorAll("image, mask, .hd, title, animate").forEach(x => x.remove());
     c.querySelectorAll("[mask]").forEach(x => x.removeAttribute("mask"));
@@ -545,7 +545,6 @@ async function boot() {
     if (mod && k === "z") { if (!typing) { ev.preventDefault(); undo(); } return; }
     if (typing) return;
     if (mod && k === "a" && !exploded) { ev.preventDefault(); setMulti(S.entities.filter(kindShown).map(e => e.id)); return; }
-    if (mod && k === "g" && sel && sel.t === "m") { ev.preventDefault(); makeGroup([...msel]); return; }
     if (ev.key === "Escape") { if (!$("#report").classList.contains("hidden")) return $("#report").classList.add("hidden"); setConnect(false); msel.clear(); select(null); }
     else if (k === "c" && !mod) setConnect(!connect);
     else if (ev.key === "1" || ev.key === "2" || ev.key === "3") { togglePlay(false); setPeriod(+ev.key - 1); }

@@ -456,9 +456,8 @@ function multiPanel(box) {
   const list = [...msel].map(byId).filter(Boolean);
   box.innerHTML = `<h2>${list.length} elements</h2><div class="kind">Drag one of them to move them all</div>
     <div class="mlist">${list.map(e => `<button class="rrow" data-id="${e.id}"><i style="background:${KINDS[e.kind].c}"></i>${e.kind === "species" ? `<i class="sp">${esc(e.code)}</i>` : esc(nameOf(e))}</button>`).join("")}</div>
-    <div class="row" style="margin-top:14px"><button class="btn dark" id="mGroup">Group</button><button class="btn danger" id="mDel">Delete ${list.length}</button></div>`;
+    <div class="row" style="margin-top:14px"><button class="btn danger" id="mDel">Delete ${list.length}</button></div>`;
   $$("#inspector .mlist .rrow").forEach(b => b.onclick = () => { msel.clear(); select({ t: "e", id: b.dataset.id }); });
-  $("#mGroup").onclick = () => makeGroup(list.map(e => e.id));
   $("#mDel").onclick = deleteSelected;
 }
 function groupPanel(box) {
@@ -552,7 +551,6 @@ function reportHTML() {
       ["", r => `<button class="rdel noprint" data-del="${r.id}" title="Delete this relation">×</button>`]])}
     <h2>Risk by period</h2>${rows(S.entities.filter(e => [0, 1, 2].some(p => riskLevel(e, p).lvl >= 0)), [["Element", name],
       ["Vulnerability", e => `<select class="rsel" data-e="${e.id}" data-f="vuln">${opt([1, 2, 3].map(v => [v, LEVELS[v]]), e.vuln, x => x[0])}</select>`]].concat(PER.map((p, i) => [p, e => { const l = riskLevel(e, i).lvl; return l < 0 ? "–" : `<span class="lvl" style="background:${LEVEL_COLORS[l]};color:${l > 1 ? "#fff" : "#222"}">${LEVELS[l]}</span>`; }])))}
-    ${S.groups.length ? `<h2>Groups</h2>${rows(S.groups, [["Group", g => `<span class="gdot" style="background:${g.color}"></span><b>${esc(g.name)}</b>`], ["Elements", g => g.ids.map(byId).filter(Boolean).map(name).join(" · ")]])}` : ""}
     <h2>This block</h2><table class="stack"><tbody>
       <tr><td><b>Region</b></td><td>${esc(R.name)}${R.extent ? " · " + R.extent : ""}</td></tr>
       <tr><td><b>Coordinates</b></td><td>${bb ? `${bb[0].toFixed(3)}–${bb[1].toFixed(3)}° N, ${bb[2].toFixed(3)}–${bb[3].toFixed(3)}° E` : "–"} <span class="dimtxt">· the area GBIF searches for species</span></td></tr>

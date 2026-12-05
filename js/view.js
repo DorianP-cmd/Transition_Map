@@ -1,4 +1,4 @@
-/* Transitions Atlas — the block: drawing the network, groups, selecting, dragging, connecting, layers, exploded view */
+/* Transitions Atlas — the block: drawing the network, selecting, dragging, connecting, layers, exploded view */
 
 const NS = "http://www.w3.org/2000/svg";
 const svg = $("#svg"), gRel = $("#gRel"), gNode = $("#gNode"), gGroup = $("#gGroup"), gOver = $("#gOver");
@@ -148,7 +148,6 @@ function render() {
 
   const filtering = !!(filt.type || filt.status);
   const touched = new Set();
-  drawGroups();
 
   for (const r of S.relations) {
     const a = byId(r.from), b = byId(r.to);
@@ -280,7 +279,7 @@ function dragGroup(gr, ev) {
   const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); if (moved) save(); };
   addEventListener("pointermove", mv); addEventListener("pointerup", up);
 }
-function groupOf(id) { return (S.groups || []).find(g => g.ids.includes(id)); }
+function groupOf(id) { return null; }        // grouping is switched off: no frames, no group in the panel or the report
 function makeGroup(ids) {
   ids = ids.filter(id => byId(id));
   if (ids.length < 1) return;

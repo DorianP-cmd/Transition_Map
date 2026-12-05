@@ -46,7 +46,7 @@ The repository is `DorianP-cmd/Transition_Map` on GitHub, with this folder as it
 | `js/library.js` | vocabulary: IUCN functional groups, drivers, relation types, icons, the seminar's sessions (edit `SESSIONS` to change the Progress tab) |
 | `js/core.js` | the report, saving, value lookup, climate check, risk, progress |
 | `js/store.js` | importing a region package, storage in the browser, the demo |
-| `js/view.js` | the block: elements, relations, groups, selecting, layers, exploded view |
+| `js/view.js` | the block: elements, relations, selecting, layers, exploded view |
 | `js/panels.js` | library, species, layers, progress, inspector, field report, data and references |
 | `js/guide.js` | the guide *How it works* (start screen and the ⋯ menu): its pages and texts |
 | `js/main.js` | start-up, time slider, scenario, screenshot, wiring |
@@ -60,7 +60,7 @@ Region packages are made with the scripts in `../Region generator/`.
 ## Working on the block
 
 - **Time:** the slider at the top moves through the three periods; while dragging, the climate maps blend, and it settles on the nearest period. Keys `1` `2` `3`. The scenario is chosen left of it.
-- **Select several:** Shift-click, or draw a box on the background. Drag one of them to move all; `Delete` removes them; **Group** puts them in a named, tinted frame (`Ctrl G`). Drag a group by its name.
+- **Select several:** Shift-click, or draw a box on the background. Drag one of them to move all; `Delete` removes them.
 - **Move the view:** Space + drag, or drag with the middle or right mouse button. **Zoom:** scroll or pinch, − / + at the bottom right, keys `+` `-` `0`.
 - **Isolate:** greys out everything that is not part of the cascade around the selected element (what it depends on and what it affects).
 - **Risk** colours what is at risk.
