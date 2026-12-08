@@ -505,6 +505,8 @@ function openSources() {
       <li>Keith, D. A., Ferrer-Paris, J. R., Nicholson, E. and Kingsford, R. T. (eds.) (2020). The IUCN Global Ecosystem Typology 2.0: Descriptive profiles for biomes and ecosystem functional groups. IUCN, Gland. Codes and names of the functional groups follow this report.</li>
       <li>Keith, D. A. et al. (2022). A function-based typology for Earth’s ecosystems. Nature 610, 513–518.</li>
       <li>Karger, D. N. et al. (2017). Climatologies at high resolution for the Earth’s land surface areas. Scientific Data 4, 170122. CHELSA V2.1.</li>
+      <li>European Environment Agency (EEA), Copernicus Land Monitoring Service (2018). CORINE Land Cover 2018, 100 m. Land cover inside Europe.</li>
+      <li>Zanaga, D. et al. (2022). ESA WorldCover 10 m 2021 v200. European Space Agency. doi:10.5281/zenodo.7254221. Land cover outside Europe, or when the EEA server does not answer.</li>
       <li>GBIF.org, Global Biodiversity Information Facility: occurrence records. IUCN Red List categories as reported by GBIF.</li>
     </ul></div>`;
   o.classList.remove("hidden");
