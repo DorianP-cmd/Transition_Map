@@ -85,6 +85,7 @@ function slotOf(name) {
 }
 function slotOf0(n) {
   if (/^(data|val|value|values)[_\- ]/.test(n)) {
+    if (/elev|height|dem($|[_\- ])/.test(n)) return "v_elev";
     if (/temp/.test(n)) return "v_temp";
     if (/summer|psum|warm/.test(n)) return "v_psum";
     if (/rain|precip|pann/.test(n)) return "v_pann";
@@ -225,7 +226,7 @@ function makeRegion(o) {          // o: { id, name, meta, size, url(slot), slots
   const classes = Array.isArray(m.landcover_classes) ? m.landcover_classes : [];
   return {
     id: o.id, name: o.name, demo: !!o.demo, sample: !!m.sample, student: m.student || "",
-    extent: Array.isArray(m.extent_km) ? `${m.extent_km[0]} × ${m.extent_km[1]} km` : "",
+    extent: Array.isArray(m.extent_km) ? `${m.extent_km[0]} × ${m.extent_km[1]} km` : "", extentKm: Array.isArray(m.extent_km) ? m.extent_km.map(Number) : null,
     bbox: okBox ? m.bbox.map(Number) : null, size: o.size,
     layers: Object.assign({ base: u("base"), landscape: u("landscape"), context: u("context"), grid: u("grid"), fade: u("fade"), sides: u("sides"), efg: u("efg"), landcover: u("landcover"), hydro: u("hydro") }, first.layers),
     contextBox: m.context && Array.isArray(m.context.box) && m.context.box.length === 4 ? m.context.box.map(Number) : null,
@@ -233,10 +234,10 @@ function makeRegion(o) {          // o: { id, name, meta, size, url(slot), slots
     gridKm: m.grid && +m.grid.km || 5, continuous: !!(m.context && m.context.continuous),
     outline: Array.isArray(m.outline) ? m.outline.filter(pl => Array.isArray(pl) && pl.length > 1) : null,
     blockOutline: Array.isArray(m.block_outline) ? m.block_outline.filter(pl => Array.isArray(pl) && pl.length > 1) : null,
-    values: Object.assign({ lc: u("v_lc"), efg: u("v_efg") }, first.values),
+    values: Object.assign({ lc: u("v_lc"), efg: u("v_efg"), elev: u("v_elev") }, first.values),
     scen, scenarioLabels: SCENARIOS.map(x => x.label).filter(l => scen[l]),
     efg: Array.isArray(m.ecosystem_classes) ? m.ecosystem_classes : [],
-    enc: Object.assign({ elev: { s: +(d.landcover || {}).elevation_scale || 4 } }, first.enc),
+    enc: Object.assign({ elev: { s: +(d.landcover || {}).elevation_scale || 4 }, elevf: { s: +(d.elevation || {}).scale || 0.1, o: isFinite(+(d.elevation || {}).offset) ? +(d.elevation || {}).offset : -1000 } }, first.enc),
     tempScale: m.temperature_scale && m.temperature_scale.ramp ? m.temperature_scale : DEFAULT_TEMP_SCALE,
     precScale: m.precipitation_scale && m.precipitation_scale.ramp ? m.precipitation_scale : null,
     precsScale: m.precipitation_summer_scale && m.precipitation_summer_scale.ramp ? m.precipitation_summer_scale : null,
@@ -244,8 +245,21 @@ function makeRegion(o) {          // o: { id, name, meta, size, url(slot), slots
     landcover: classes, landcoverClasses: classes.map(c => c.name),
     corners: m.corners || null, camera: m.camera || null,
     sources: { base: s.terrain || "", efg: s.ecosystems || "", landcover: s.vegetation || "", temp: s.temperature || "", prec: s.precipitation || s.temperature || "", hydro: s.hydrology || "", network: "Everything you place and connect.", readout: s.readout || "" },
-    species: o.species && Array.isArray(o.species.groups) ? o.species : null, warnings: m.warnings || []
+    species: o.species && Array.isArray(o.species.groups) ? o.species : null, warnings: m.warnings || [],
+    towns: townsOf(m)
   };
+}
+/* Towns of the block, as the generator found them (name, people, seat of government, place in the picture). */
+function townsOf(m) {
+  if (!Array.isArray(m.towns)) return null;
+  const ids = new Set();
+  return m.towns.filter(t => t && t.name && isFinite(+t.u) && isFinite(+t.v)).map(t => {
+    let id = String(t.name).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "town";
+    while (ids.has(id)) id += "-2";
+    ids.add(id);
+    return { id, name: String(t.name), pop: +t.pop || 0, seat: !!t.seat, capital: t.capital || "", u: +t.u, v: +t.v, hidden: !!t.hidden,
+             role: t.role || "", popNote: t.popNote || "", source: t.source || "" };
+  });
 }
 function regionFromRecord(rec) {
   blobUrls.forEach(u => URL.revokeObjectURL(u)); blobUrls = [];

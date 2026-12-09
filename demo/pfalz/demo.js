@@ -1,6 +1,6 @@
 /* Pfalz demo: example report. */
 window.ATLAS_DEMO = {
- "version": 4,
+ "version": 5,
  "author": "",
  "scenario": "SSP3-7.0",
  "custom": {
@@ -34,8 +34,8 @@ window.ATLAS_DEMO = {
    "kind": "species",
    "code": "Fagus sylvatica",
    "label": "European beech",
-   "x": 800,
-   "y": 36,
+   "x": 860,
+   "y": 440,
    "states": [
     "present",
     "declining",
@@ -47,7 +47,15 @@ window.ATLAS_DEMO = {
     "scope": "global",
     "src": "IUCN Red List (global category)"
    },
-   "note": "The first tree to suffer in hot, dry summers."
+   "note": "The first tree to suffer in hot, dry summers.",
+   "thr": [
+    {
+     "v": "ps",
+     "op": "below",
+     "lim": 220,
+     "src": "Example limit for the demo: replace it with one from the literature on beech and drought."
+    }
+   ]
   },
   {
    "id": "e1",
@@ -102,6 +110,19 @@ window.ATLAS_DEMO = {
     "present"
    ],
    "note": "Bring drought-tolerant oak and other species into the beech stands, so the forest stays forest where beech fails."
+  },
+  {
+   "id": "f2",
+   "kind": "flow",
+   "label": "Water",
+   "x": 1010,
+   "y": 250,
+   "states": [
+    "present",
+    "present",
+    "declining"
+   ],
+   "note": "Water held in the soil under a closed canopy."
   }
  ],
  "relations": [
@@ -187,6 +208,48 @@ window.ATLAS_DEMO = {
     1
    ],
    "because": "A mix of species spreads the risk when one of them fails.",
+   "src": ""
+  },
+  {
+   "id": "r7",
+   "from": "e1",
+   "to": "f2",
+   "type": "supplies",
+   "status": "inferred",
+   "int": [
+    2,
+    2,
+    2
+   ],
+   "because": "A closed canopy shades the ground and keeps the soil moist through the summer.",
+   "src": ""
+  },
+  {
+   "id": "r8",
+   "from": "f2",
+   "to": "s1",
+   "type": "supplies",
+   "status": "inferred",
+   "int": [
+    2,
+    2,
+    3
+   ],
+   "because": "Beech needs water in the soil in summer; a dry soil weakens it first.",
+   "src": ""
+  },
+  {
+   "id": "r9",
+   "from": "h1",
+   "to": "e1",
+   "type": "threatens",
+   "status": "inferred",
+   "int": [
+    1,
+    2,
+    2
+   ],
+   "because": "Demand from the mills keeps the harvest up.",
    "src": ""
   }
  ]

@@ -17,7 +17,8 @@ const hiddenKinds = new Set();           // kinds switched off in the toolbar
 const filt = { type: null, status: null };   // legend filters
 const LS = {                             // layer switches and opacity (not saved with the report)
   efg: { on: true, op: 0.8 }, landcover: { on: false, op: 0.8 }, temp: { on: false, op: 0.8 }, prec: { on: false, op: 0.8 },
-  hydro: { on: true, op: 0.9 }, grid: { on: true, op: 0.4 }, network: { on: true, op: 1 }, base: { on: true, op: 1, mode: "clay" }
+  hydro: { on: true, op: 0.9 }, grid: { on: true, op: 0.4 }, network: { on: true, op: 1 }, base: { on: true, op: 1, mode: "clay" },
+  towns: { on: false, op: 1 }
 };
 
 const $ = s => document.querySelector(s);
@@ -33,7 +34,7 @@ const plural = (n, w, many) => `${n} ${n === 1 ? w : many || w + "s"}`;
 function blankReport() {
   return { app: "transitions-atlas", version: 3, scenario: SCN, periods: PER, author: "",
            region: { id: R.id, name: R.name, bbox: R.bbox ? R.bbox.slice() : null },
-           custom: { driver: [], human: [], flow: [], intervention: [] }, entities: [], relations: [], groups: [], notes: "" };
+           custom: { driver: [], human: [], flow: [], intervention: [] }, entities: [], relations: [], groups: [], notes: "", towns: {} };
 }
 /* Flora or fauna: from the GBIF group the species came from, else from its common name. */
 function guessTaxon(e) {
@@ -49,6 +50,11 @@ function migrate(d) {
   const out = blankReport();
   out.author = d.author || out.author;
   out.notes = typeof d.notes === "string" ? d.notes.slice(0, 20000) : "";
+  const txt = (v, n) => typeof v === "string" ? v.slice(0, n) : "";
+  if (d.towns && typeof d.towns === "object") for (const k in d.towns) {
+    const t = d.towns[k] || {};
+    if (txt(t.known, 4000).trim() || txt(t.link, 4000).trim() || txt(t.src, 1000).trim()) out.towns[k] = { known: txt(t.known, 4000), link: txt(t.link, 4000), src: txt(t.src, 1000) };
+  }
   if (SCENARIOS.some(x => x.label === d.scenario)) out.scenario = d.scenario;
   for (const k in out.custom) if (d.custom && Array.isArray(d.custom[k])) out.custom[k] = d.custom[k].filter(x => typeof x === "string" && x.trim()).map(x => x.trim().slice(0, 60));
   if (d.region && Array.isArray(d.region.bbox) && d.region.bbox.length === 4 && d.region.bbox.every(n => n !== null && n !== "" && isFinite(+n))) out.region.bbox = d.region.bbox.map(Number);
@@ -59,6 +65,8 @@ function migrate(d) {
     note: e.note || "", memo: e.memo || "", src: e.src || "", vuln: [1, 2, 3].includes(+e.vuln) ? +e.vuln : 2,
     rl: e.rl && RED_LIST[e.rl.code] ? { code: e.rl.code, scope: RL_SCOPES[e.rl.scope] ? e.rl.scope : "own", src: e.rl.src || "" } : null,
     gbifKey: e.gbifKey || null, cls: e.cls || null, regional: !!e.regional, env: e.env || null,
+    thr: Array.isArray(e.thr) ? e.thr.filter(t => t && ["t", "pa", "ps"].includes(t.v) && isFinite(+t.lim)).slice(0, 12)
+      .map(t => ({ v: t.v, op: t.op === "above" ? "above" : "below", lim: +t.lim, src: typeof t.src === "string" ? t.src.slice(0, 1000) : "" })) : [],
     taxon: e.kind !== "species" ? undefined : ["flora", "fauna"].includes(e.taxon) ? e.taxon : guessTaxon(e)
   }));
   const ids = new Set(out.entities.map(e => e.id));
@@ -66,7 +74,7 @@ function migrate(d) {
     id: r.id || uid("r"), from: r.from, to: r.to, type: r.type, status: STATUS[r.status] ? r.status : "inferred",
     int: Array.isArray(r.int) && r.int.length === 3 ? r.int.map(n => Math.max(0, Math.min(3, Math.round(+n) || 0)))
        : (Array.isArray(r.periods) ? r.periods : [true, true, true]).map(b => b ? 2 : 0),
-    because: r.because || "", src: r.src || ""
+    because: r.because || "", src: r.src || "", sign: r.sign === 1 || r.sign === -1 ? r.sign : null
   }));
   const taken = new Set();                        // an element belongs to one group at most
   out.groups = (d.groups || []).filter(g => g && Array.isArray(g.ids)).map(g => ({
@@ -154,7 +162,7 @@ function sample(x, y, radius) {
       if (VAL.pann) pa[k] += VAL.pann.data[i + k] * E.pann.s;
       if (VAL.psum) ps[k] += VAL.psum.data[i + k] * E.psum.s;
     }
-    if (VAL.lc) { const c = VAL.lc.data[i]; cls[c] = (cls[c] || 0) + 1; fl += VAL.lc.data[i + 1]; el += VAL.lc.data[i + 2] * E.elev.s; }
+    if (VAL.lc) { const c = VAL.lc.data[i]; cls[c] = (cls[c] || 0) + 1; fl += VAL.lc.data[i + 1]; el += VAL.elev ? (VAL.elev.data[i] * 256 + VAL.elev.data[i + 1]) * E.elevf.s + E.elevf.o : VAL.lc.data[i + 2] * E.elev.s; }
     if (VAL.efg) { const c = VAL.efg.data[i]; ecl[c] = (ecl[c] || 0) + 1; }
   }
   if (!n) return null;
@@ -198,16 +206,22 @@ function climateCheck(e) {
    vulnerability = the rating the student gives the element (1 low … 3 high)
    A "mitigates" relation lowers pressure when it points at the element, or at a non-regional driver. */
 function pressure(e, p) {
-  let threat = 0, relief = 0, nT = 0, nM = 0;
+  let threat = 0, clim = 0, relief = 0, nT = 0, nM = 0;
   for (const r of S.relations) {
     if (r.to !== e.id || !relActiveAt(r, p)) continue;
     if (r.type === "threatens") {
-      threat += r.int[p]; nT++;
       const d = byId(r.from);
+      if (d && d.regional) clim += r.int[p]; else threat += r.int[p];
+      nT++;
       if (d && !d.regional) for (const m of S.relations) if (m.type === "mitigates" && m.to === d.id && relActiveAt(m, p)) { relief += m.int[p]; nM++; }
     } else if (r.type === "mitigates") { relief += r.int[p]; nM++; }
   }
-  return { threat, relief, net: Math.max(0, threat - relief), nT, nM };
+  /* A crossed threshold (Advanced) is a climate threat as well. The climate counts once: the drawn climate hazards or the
+     threshold, whichever weighs more. */
+  const thr = typeof thrCrossed === "function" ? thrCrossed(e, p) : null;
+  if (thr) nT++;
+  threat += Math.max(clim, thr ? thr.lvl : 0);
+  return { threat, relief, net: Math.max(0, threat - relief), nT, nM, thr, clim };
 }
 function riskLevel(e, p) {
   const pr = pressure(e, p);
@@ -258,6 +272,15 @@ function issues() {
     if (changes && !e.note.trim() && e.kind !== "intervention") add(`${nameOf(e)}: changes over time, but no explanation`, { t: "e", id: e.id });
     const ck = climateCheck(e);
     if (ck && ck.out) { const i = ck.out.findIndex((o, k) => o && (e.states[k] === "present" || e.states[k] === "expanding")); if (i >= 0) add(`${nameOf(e)}: leaves its climate range in ${PER[i]} but is marked “${e.states[i]}”`, { t: "e", id: e.id }); }
+    if (e.thr && e.thr.length && typeof thrCrossed === "function") {
+      if (e.thr.some(t => !String(t.src || "").trim())) add(`${nameOf(e)}: a threshold without a source`, { t: "e", id: e.id }, true);
+      const i = [0, 1, 2].find(k => ["present", "expanding", "new"].includes(e.states[k]) && thrCrossed(e, k));
+      if (i !== undefined) add(`${nameOf(e)}: crosses its threshold in ${PER[i]} but is marked “${e.states[i]}”`, { t: "e", id: e.id });
+    }
+  }
+  for (const id in S.towns || {}) {
+    const t = S.towns[id], town = R && R.towns && R.towns.find(x => x.id === id);
+    if (town && (t.known.trim() || t.link.trim()) && !t.src.trim()) add(`${town.name}: written up, but no source`, { t: "town", id }, true);
   }
   return out;
 }

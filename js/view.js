@@ -39,6 +39,7 @@ function applyView() {
   svg.setAttribute("viewBox", `${VIEW.x.toFixed(2)} ${VIEW.y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)}`);
   svg.classList.toggle("zoomed", Z > 1.001);
   updateEdgeFade();
+  if (cmpOn) updateCmpClip();
   const zf = $("#zFit"); if (zf) { zf.textContent = Math.round(Z * 100) + " %"; $("#zOut").disabled = Z <= 1.001; $("#zIn").disabled = Z >= ZMAX - 0.001; }
 }
 function zoomTo(z, px, py) {               // (px, py): the point of the picture that stays where it is on screen
@@ -142,7 +143,10 @@ function render() {
   const ts = traceSet();
   gRel.innerHTML = ""; gNode.innerHTML = ""; gGroup.innerHTML = "";
   const netOn = solo ? solo === "network" : LS.network.on;
-  const op = netOn ? LS.network.op : 0;
+  const op = netOn ? LS.network.op * (cmpOn ? 0.3 : 1) : 0;
+  /* feedback loops (Advanced): what is not part of a loop steps back */
+  const LP = loopView ? findLoops(P) : null, LPs = LP && loopFocus ? LP.filter(l => l.key === loopFocus) : LP;
+  const inLoop = LPs ? new Set(LPs.flatMap(l => l.rels)) : null, nodeInLoop = LPs ? new Set(LPs.flatMap(l => l.nodes)) : null;
   [gRel, gNode, gGroup].forEach(g => g.style.opacity = op);
   svg.style.pointerEvents = netOn ? "auto" : "none";
 
@@ -167,6 +171,7 @@ function render() {
     const path = mk("path", { d, fill: "none", stroke: REL_TYPES[r.type].c, "stroke-width": REL_WIDTH[lvl] * U, "stroke-dasharray": dash(r.status), "stroke-linecap": "round", "marker-end": `url(#m_${r.type}_${lvl})` }, g);
     if (!active) path.setAttribute("opacity", 0.3);
     if (ts && !ts.rs.has(r.id)) g.classList.add("dim");
+    if (inLoop && !inLoop.has(r.id)) g.classList.add("faint");
     const needs = !r.because.trim() || (STATUS[r.status].needsSource && !r.src.trim());
     if (needs) {
       const q = mk("g", { transform: `translate(${(cx + mx) / 2},${(cy + my) / 2}) scale(${U})` }, g);
@@ -189,6 +194,7 @@ function render() {
     if (absent) g.setAttribute("opacity", 0.4);
     else if (st === "lost") g.setAttribute("opacity", 0.5);
     if (!absent && ((ts && !ts.n.has(e.id)) || (filtering && !touched.has(e.id) && !isSel))) g.classList.add("dim");
+    if (nodeInLoop && !nodeInLoop.has(e.id) && !isSel) g.classList.add("faint");
 
     /* rings: risk level, or the state in this period */
     const rk = riskView && !absent ? riskOf(e, P) : null;
@@ -209,14 +215,17 @@ function render() {
     const tx = x0 + h + 8, main = nodeText(e, full), sub = efgSub(e, full);
     text(tx, 4, main, { "font-size": e.kind === "efg" ? 11.5 : 11, "font-weight": e.kind === "species" ? 500 : 650, "font-style": e.kind === "species" ? "italic" : "normal", fill: "#161616" });
     if (sub) text(tx + main.length * 7.4 + 6, 4, sub, { "font-size": 10, fill: "#666" });
+    let outside = false;                  // outside its climate range, or past a threshold: the same violet mark
     if (e.kind === "efg" && VAL.temp) {
       const v = sample(e.x, e.y);
       if (v && v.t) text(w / 2 - 7, 4, v.t[P].toFixed(1) + "°", { "font-size": 10, "text-anchor": "end", fill: "#b8542f", "font-weight": 600 });
       const ck = climateCheck(e);
-      if (!riskView && !absent && ck && ck.out && ck.out[P] && st !== "lost") {
-        mk("circle", { cx: x0, cy: y0, r: 8, fill: "#6a4fb3" }, g);
-        text(x0, y0 + 3.5, "!", { "font-size": 11, "text-anchor": "middle", fill: "#fff", "font-weight": 700 });
-      }
+      outside = !!(ck && ck.out && ck.out[P]);
+    }
+    if (e.thr && e.thr.length && thrCrossed(e, P)) outside = true;
+    if (outside && !riskView && !absent && st !== "lost") {
+      mk("circle", { cx: x0, cy: y0, r: 8, fill: "#6a4fb3" }, g);
+      text(x0, y0 + 3.5, "!", { "font-size": 11, "text-anchor": "middle", fill: "#fff", "font-weight": 700 });
     }
     if (e.kind === "species" && e.rl) {
       const c = RED_LIST[e.rl.code];
@@ -243,6 +252,8 @@ function render() {
     }
     attachNode(g, e);
   }
+  drawLoops(LP);
+  drawTowns();
   status();
   if (exploded) drawNetworkSheet();
 }
@@ -400,7 +411,7 @@ function deleteSelected() {
 /* ---------- layers ---------- */
 const CLIMATE = ["temp", "prec"];                      // layers with one image per period
 const SURFACE = ["efg", "landcover", "temp", "prec"];  // layers that colour the whole terrain: on the flat block one at a time
-const hasLayer = k => k === "network" || k === "base" || (k === "grid" ? false : k === "prec" ? R.layers.prec.some(Boolean) || R.layers.precs.some(Boolean) : CLIMATE.includes(k) ? R.layers[k].some(Boolean) : !!R.layers[k]);
+const hasLayer = k => k === "network" || k === "base" || (k === "towns" ? hasTowns() : k === "grid" ? false : k === "prec" ? R.layers.prec.some(Boolean) || R.layers.precs.some(Boolean) : CLIMATE.includes(k) ? R.layers[k].some(Boolean) : !!R.layers[k]);
 /* Yearly rain hardly changes under most scenarios in most of Europe; the warmest quarter does. Both are kept, summer shows first. */
 const precNow = () => (precMode === "summer" && R.layers.precs.some(Boolean)) || !R.layers.prec.some(Boolean) ? "precs" : "prec";
 const layerOn = k => hasLayer(k) && (solo ? solo === k : LS[k].on);
@@ -477,12 +488,25 @@ function buildLayerImages() {
   const gt = sfade("LG_temp"), gp = sfade("LG_prec");
   R.layers.temp.forEach((f, i) => img(gt, `L_temp_${i}`, f));
   for (const c of ["prec", "precs"]) R.layers[c].forEach((f, i) => img(gp, `L_${c}_${i}`, f));
+  /* compare (Advanced): two pictures of one climate layer, cut at the line */
+  { const cl = (id, x, w) => mk("rect", { x, y: -1e5, width: w, height: 2e5 }, mk("clipPath", { id, clipPathUnits: "userSpaceOnUse" }, defs));
+    cl("cmpClipL", -1e5, 1e5); cl("cmpClipR", 0, 2e5);
+    const gc = sfade("gCmp"); gc.style.display = "none";
+    mk("image", { id: "cmpA", x: 0, y: 0, width: W, height: H, preserveAspectRatio: "none", "clip-path": "url(#cmpClipL)", "data-cx0": -1e5, "data-cx1": 0 }, gc);
+    mk("image", { id: "cmpB", x: 0, y: 0, width: W, height: H, preserveAspectRatio: "none", "clip-path": "url(#cmpClipR)", "data-cx0": 0, "data-cx1": 1e5 }, gc); }
+  /* settlements: the built-up land, drawn from the land-cover values once they are loaded */
+  { const bu = mk("image", { id: "L_built", x: 0, y: 0, width: W, height: H, preserveAspectRatio: "none" }, g); Object.entries(fadeAttr()).forEach(([k, v]) => bu.setAttribute(k, v)); }
   { const ih = img(g, "L_hydro", R.layers.hydro); if (ih) Object.entries(fadeAttr()).forEach(([k, v]) => ih.setAttribute(k, v)); }
+  /* sea level (Advanced): the land under water, drawn when the tool is on */
+  { const sl = mk("image", { id: "L_sea", x: 0, y: 0, width: W, height: H, preserveAspectRatio: "none" }, g); sl.style.display = "none"; }
   if (R.layers.grid && R.gridBox) {
     const [gx0, gy0, gw, gh] = R.gridBox, gg = mk("g", { id: "gGrid", mask: "url(#edgeFade)" }, g);
     mk("image", { id: "imgGrid", href: R.layers.grid, x: gx0, y: gy0, width: gw, height: gh, preserveAspectRatio: "none" }, gg);
   }
   if (R.outline && R.outline.length) { const go = mk("g", { id: "gOutline" }, g); R.outline.forEach(pl => mk("polyline", { points: pl.map(p => p.join(",")).join(" "), class: "outline" }, go)); }
+  const gi = mk("g", { id: "gIso" }, g); Object.entries(fadeAttr()).forEach(([k, v]) => gi.setAttribute(k, v));   // the lines fade at the edges with the colours
+  mk("g", { id: "gTowns" }, g);
+  isoDrawn = null;
 
   /* Exploded view: the same images, lifted one above the other. Each lifted sheet lies on a pale copy of the terrain surface. */
   const order = ["base", "temp", "prec", "landcover", "hydro", "efg", "network"].filter(k => k === "base" || hasLayer(k));
@@ -604,8 +628,10 @@ function applyLayers() {
   /* the surroundings belong to the same white model as the excerpt, so they follow the terrain's switch and strength */
   const back = $("#gBack"); if (back) back.style.opacity = layerOn("base") ? (R.continuous ? LS.base.op : 1) : 0; set("LG_efg", "efg"); set("LG_landcover", "landcover"); set("LG_temp", "temp"); set("LG_prec", "prec"); set("L_hydro", "hydro");
   setX("XS_efg", "efg"); setX("XS_landcover", "landcover"); setX("XS_temp", "temp"); setX("XS_prec", "prec"); setX("X_hydro", "hydro");
+  set("L_built", "towns"); set("gTowns", "towns");
   $("#gLayers").style.display = mapHidden ? "none" : "";
   applyTime();
+  applyAdvanced();
   for (const k of exLayout.order) { const grp = $("#XG_" + k); if (grp) grp.style.opacity = layerOn(k) ? 1 : 0.12; }
   explodedLabels(); render();
 }
@@ -631,6 +657,7 @@ function setExploded(on) {
   if (!on && exploded && tempBefore !== null) { SURFACE.forEach((c, i) => LS[c].on = tempBefore[i]); tempBefore = null; }
   exploded = on;
   if (on && reading) setReading(false);
+  if (on) { cmpOn = isoOn = seaOn = false; }
   $("#canvas").classList.toggle("hidden", on); $("#canvasEx").classList.toggle("hidden", !on);
   $("#tools").classList.toggle("off", on); $(".legendWrap").classList.toggle("off", on); $("#viewCtl").classList.toggle("hidden", on);
   if (on) { setConnect(false); select(null); }
@@ -654,6 +681,7 @@ function toolbar() {
   $("#btnIso").classList.toggle("on", !!trace);
   $("#btnRisk").classList.toggle("on", riskView);
   $("#btnRead").classList.toggle("on", reading);
+  advToolbar();
   $("#kindChips").innerHTML = Object.keys(KINDS).map(k => `<button class="chip ${hiddenKinds.has(k) ? "" : "on"}" data-k="${k}" title="Show or hide ${KINDS[k].label.toLowerCase()}"><i style="background:${KINDS[k].c}">${iconSvg(k, k === "species" ? 13 : 11)}</i>${KINDS[k].label}</button>`).join("");
   $$("#kindChips .chip").forEach(b => b.onclick = () => { const k = b.dataset.k; hiddenKinds.has(k) ? hiddenKinds.delete(k) : hiddenKinds.add(k); toolbar(); render(); });
 }
@@ -664,6 +692,9 @@ function status(msg) {
   box.textContent = flash || (linking ? "Drop it on the element it points to"
     : connect ? (connectFrom ? "Now click the element it points to" : "Click the element the relation starts from")
     : reading ? "Read: point anywhere on the block. R or Esc to stop"
+    : cmpOn ? "Compare: drag the line; choose the layer, and the period and scenario of each side"
+    : seaOn ? "Sea level: drag the gauge or click a mark"
+    : loopView ? "Loops: closed chains of relations. R reinforces a change, B pushes back"
     : riskView ? "Risk = threats × the vulnerability you rate, or inherited from what an element depends on" : "");
 }
 
@@ -693,8 +724,9 @@ function showReading(ev) {
   const tip = $("#readTip"), wrap = tip.parentNode.getBoundingClientRect();
   if (!Object.keys(VAL).length) tip.innerHTML = `<div class="dimtxt">This region has no value sheets to read.</div>`;
   else {
-    const q = svgPoint(ev.clientX, ev.clientY), v = sample(q.x, q.y, 1);
-    tip.innerHTML = v ? readingHTML(v) : `<div class="dimtxt">No values here: only the excerpt carries data.</div>`;
+    const q = svgPoint(ev.clientX, ev.clientY), v = sample(q.x, q.y, 1), t = townAt(ev.clientX, ev.clientY);
+    const town = t ? `<div class="rt-town"><b>${esc(t.name)}</b>${t.pop ? " · about " + (Math.round(t.pop / 1000) * 1000).toLocaleString("en-GB") + " people" : ""}<span>click for its card</span></div>` : "";
+    tip.innerHTML = town + (v ? readingHTML(v) : `<div class="dimtxt">No values here: only the excerpt carries data.</div>`);
   }
   tip.classList.remove("hidden");
   const w = tip.offsetWidth, h = tip.offsetHeight;

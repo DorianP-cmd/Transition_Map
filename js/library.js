@@ -11,6 +11,8 @@ const SCENARIOS = [
   { id: "ssp370", label: "SSP3-7.0", name: "high emissions" },
   { id: "ssp585", label: "SSP5-8.5", name: "very high emissions" }
 ];
+/* Global mean sea-level rise by 2100 from 1995–2014, median of the IPCC AR6 projections (WG I, chapter 9). */
+const SEA_MARKS = [{ scn: "SSP1-2.6", m: 0.44 }, { scn: "SSP3-7.0", m: 0.68 }, { scn: "SSP5-8.5", m: 0.77 }];
 
 /* ---------- kinds of element ---------- */
 const SEMINAR = { title: "Transitions", code: "ETS 4 · 2026/7", authors: "Michael Weinstock · Dorian Prattes" };

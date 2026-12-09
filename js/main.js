@@ -17,7 +17,7 @@ function drawSlider() {
 }
 function periodChanged() {
   if (!R) return;
-  render(); inspector(); explodedLabels(); buildLib();
+  render(); inspector(); explodedLabels(); buildLib(); drawIso();
 }
 function setTime(t) {
   TT = clampN(t, 0, 2);
@@ -104,7 +104,7 @@ function setScenario(label) {
     for (const c of ["prec", "precs"]) { swap(`L_${c}_${i}`, R.layers[c][i]); swap(`X_${c}_${i}`, R.layers[c][i]); }
   }
   buildScenarios(); buildLayers(); applyLayers();
-  loadValues(() => { render(); inspector(); });
+  loadValues(() => { render(); inspector(); applyAdvanced(); });
   status(label + " · " + SCENARIOS.find(x => x.label === label).name);
 }
 
@@ -161,8 +161,12 @@ async function interCss() {          // the page's typeface, embedded so the pic
 const shown = (el, stop) => { for (let p = el; p && p !== stop; p = p.parentElement) { const c = getComputedStyle(p); if (c.display === "none" || +c.opacity === 0) return false; } return true; };
 const opOf = el => +getComputedStyle(el).opacity;
 async function paintImage(x, im) {
-  const pic = await loadImg(im.getAttribute("href"));
+  const href = im.getAttribute("href"); if (!href) return;
+  const pic = await loadImg(href);
+  const c0 = im.getAttribute("data-cx0"), c1 = im.getAttribute("data-cx1");          // compare: each picture only on its side of the line
+  if (c0 !== null && c1 !== null) { x.save(); x.beginPath(); x.rect(+c0, -1e5, +c1 - +c0, 2e5); x.clip(); }
   x.drawImage(pic, +im.getAttribute("x") || 0, +im.getAttribute("y") || 0, +im.getAttribute("width"), +im.getAttribute("height"));
+  if (c0 !== null && c1 !== null) x.restore();
 }
 /* the pale copy of the terrain each lifted sheet lies on: grey, lighter, flatter, and only where the block is */
 async function ghostCanvas() {
@@ -217,6 +221,22 @@ async function shotCanvas(scale) {
     }
     put(dst, c, opOf(im));
   };
+  /* the isotherm lines: drawn on their own sheet, so they fade towards the edges of the excerpt as on screen */
+  const isoSheet = dst => {
+    const gi = $("#gIso");
+    if (!gi || !gi.firstChild || !shown(gi, src)) return;
+    const [c, x] = sheet();
+    x.lineJoin = x.lineCap = "round";
+    for (const p of gi.querySelectorAll("path")) {
+      x.strokeStyle = p.getAttribute("stroke"); x.globalAlpha = +(p.getAttribute("stroke-opacity") || 1);
+      x.lineWidth = +p.getAttribute("stroke-width") * scale / k;
+      const da = (p.getAttribute("stroke-dasharray") || "").trim();
+      x.setLineDash(da ? da.split(/[\s,]+/).map(v => +v * scale / k) : []);
+      x.stroke(new Path2D(p.getAttribute("d")));
+    }
+    colourFade(x, gi);
+    put(dst, c, 1);
+  };
   /* the surroundings and the grid: faded towards the edges of the picture, as on screen */
   const faded = async (dst, g) => {
     const [c, x] = sheet();
@@ -238,6 +258,7 @@ async function shotCanvas(scale) {
         else if (el.classList.contains("surfg")) await surface(ox, el, 0);
         else if (el.id === "gBack" || el.id === "gGrid") await faded(ox, el);
       }
+      isoSheet(ox);
     } else {
       const ghost = await ghostCanvas();
       const mi = document.querySelector("#surfMask image"), sheetMask = mi ? await loadImg(mi.getAttribute("href")) : null;
@@ -272,7 +293,7 @@ async function shotCanvas(scale) {
     const c = src.cloneNode(true);
     c.querySelectorAll("image, mask, .hd, title, animate, #XO_base").forEach(x => x.remove());
     c.querySelectorAll("[mask]").forEach(x => x.removeAttribute("mask"));
-    c.querySelectorAll("#gOver").forEach(x => x.innerHTML = "");
+    c.querySelectorAll("#gOver, #gIso").forEach(x => x.innerHTML = "");
     const style = document.createElementNS(NS, "style");
     style.textContent = `${await interCss()}
       text{font-family:Inter,"Helvetica Neue",Arial,sans-serif} .dim{opacity:.1}
@@ -376,7 +397,8 @@ function openWorkspace(region) {
   $("#canvas").classList.remove("hidden"); $("#canvasEx").classList.add("hidden"); $("#tools").classList.remove("off"); $(".legendWrap").classList.remove("off"); $("#viewCtl").classList.remove("hidden");
   gbif.state = "idle"; gbif.items = []; gbif.live = false; gbif.err = "";
   /* one surface layer to start with: the IUCN ecosystems where the package has them, else the vegetation */
-  SURFACE.forEach(k => LS[k].on = false); LS[hasLayer("efg") ? "efg" : "landcover"].on = true; LS.base.on = true; LS.base.mode = "clay";
+  SURFACE.forEach(k => LS[k].on = false); LS[hasLayer("efg") ? "efg" : "landcover"].on = true; LS.base.on = true; LS.base.mode = "clay"; LS.towns.on = false;
+  resetAdvanced();
 
   document.title = "Transitions · " + R.name;
   $("#regionName").textContent = R.name;
@@ -394,7 +416,7 @@ function openWorkspace(region) {
   S.scenario = SCN; lastJSON = JSON.stringify(S);
   TT = P;
   buildLayerImages(); showPane("lib"); renderAll();
-  loadValues(() => { render(); inspector(); footer(); });
+  loadValues(() => { render(); inspector(); footer(); toolbar(); });
   setCurrent({ mode: R.demo ? "demo" : "region", id: R.id });
   if (!R.demo) { try { localStorage.setItem(LAST_OWN, R.id); } catch (_) {} }
 }
@@ -600,6 +622,11 @@ async function boot() {
   };
   $("#btnRisk").onclick = () => { riskView = !riskView; toolbar(); buildLegend(); render(); };
   $("#btnRead").onclick = () => setReading(!reading);
+  $("#btnCmp").onclick = () => setCompare(!cmpOn);
+  $("#btnIsoT").onclick = () => setIso(!isoOn);
+  $("#btnSea").onclick = () => setSea(!seaOn);
+  $("#btnLoops").onclick = () => setLoops(!loopView);
+  wireMode();
   $("#btnWide").onclick = () => { const on = $("main").classList.toggle("wide"); $("#btnWide").title = on ? "Show the library" : "Hide the library"; render(); };
   $("#spread").oninput = ev => setSpread(+ev.target.value / 100);
 
@@ -636,7 +663,7 @@ async function boot() {
     const up = m => {
       removeEventListener("pointermove", mv); removeEventListener("pointerup", up);
       if (rect) rect.remove();
-      if (!moved) { if (!add) select(null); return; }
+      if (!moved) { const t = townAt(m.clientX, m.clientY); if (t) return select({ t: "town", id: t.id }); if (!add) select(null); return; }
       const b = svgPoint(m.clientX, m.clientY), x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x), y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y);
       const inside = S.entities.filter(e => kindShown(e) && e.x >= x0 && e.x <= x1 && e.y >= y0 && e.y <= y1).map(e => e.id);
       const before = !add ? [] : sel && sel.t === "e" ? [sel.id] : sel && sel.t === "m" ? [...msel] : [];

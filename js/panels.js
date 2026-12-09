@@ -242,13 +242,14 @@ function buildSpeciesList(hit) {
 
 /* ================= LAYERS ================= */
 const LAYER_META = {
+  towns:     { name: "Settlements",   cls: "b-obs",  badge: "Observed" },
   efg:       { name: "Ecosystems",    cls: "b-inf",  badge: "IUCN groups · inferred" },
   landcover: { name: "Vegetation",    cls: "b-obs",  badge: "Observed" },
   temp:      { name: "Temperature",   cls: "b-proj", badge: "Projected" },
   prec:      { name: "Precipitation", cls: "b-proj", badge: "Projected" },
   hydro:     { name: "Hydrology",     cls: "b-obs",  badge: "Observed" },
   base:      { name: "Terrain",       cls: "b-obs",  badge: "Base render" },
-  network:   { name: "Network",       cls: "b-inf",  badge: "Connectivity between elements" }
+  network:   { name: "Network",       cls: "b-inf",  badge: "Your links" }
 };
 function buildLayers() {
   const rampOf = sc => `<div class="ramp" style="background:linear-gradient(90deg,${sc.ramp.map(([t, c]) => `rgb(${c.join(",")}) ${Math.round(t * 100)}%`).join(",")})"></div>
@@ -265,7 +266,7 @@ function buildLayers() {
     const both = R.layers.prec.some(Boolean) && R.layers.precs.some(Boolean), now = precNow(), sc = now === "precs" ? R.precsScale : R.precScale;
     return (both ? `<div class="seg mini" id="precSeg"><button data-m="summer" class="${now === "precs" ? "on" : ""}" title="Rain in the warmest three months">Summer</button><button data-m="year" class="${now === "prec" ? "on" : ""}" title="Rain per year">Whole year</button></div>` : "") + (sc ? rampOf(sc) : "");
   };
-  const order = ["efg", "landcover", "temp", "prec", "hydro", "base", "network"];
+  const order = ["towns", "efg", "landcover", "temp", "prec", "hydro", "base", "network"];
   const modes = baseModes();
   const baseSeg = () => modes.length > 1 ? `<div class="seg mini" id="baseSeg">${modes.map(([m, l]) => `<button data-m="${m}" class="${baseMode() === m ? "on" : ""}" title="${{ clay: "White clay model", landscape: "The land as it looks from the air; switches off the map layers that colour the block" }[m]}">${l}</button>`).join("")}</div>` : "";
   $("#layerList").innerHTML = `
@@ -274,10 +275,11 @@ function buildLayers() {
       const m = LAYER_META[k], s = LS[k], on = layerOn(k);
       return `<div class="layer ${on ? "" : "is-off"}" data-k="${k}">
         <div class="top"><input type="checkbox" ${s.on ? "checked" : ""} aria-label="Show ${m.name}"><span class="name">${m.name}</span><span class="badge ${m.cls}">${m.badge}</span></div>
-        ${k === "temp" ? rampOf(R.tempScale) : ""}${k === "prec" ? precBox() : ""}${k === "landcover" ? lcLegend() : ""}${k === "efg" ? efgLegend() : ""}${k === "base" ? baseSeg() : ""}
+        ${k === "temp" ? rampOf(R.tempScale) : ""}${k === "prec" ? precBox() : ""}${k === "landcover" ? lcLegend() : ""}${k === "efg" ? efgLegend() : ""}${k === "base" ? baseSeg() : ""}${k === "towns" ? townsLegend() : ""}
         <div class="slider"><input type="range" min="0" max="100" value="${Math.round(s.op * 100)}" aria-label="Opacity of ${m.name}"><span>${Math.round(s.op * 100)}%</span></div></div>`;
     }).join("");
   $("#swEx").onclick = () => setExploded(!exploded);
+  wireTownsLegend();
   $$("#precSeg button").forEach(b => b.onclick = () => { precMode = b.dataset.m; buildLayers(); applyLayers(); });
   $$("#baseSeg button").forEach(b => b.onclick = () => { setBaseMode(b.dataset.m); buildLayers(); });
   $$("#layerList .layer").forEach(d => {
@@ -368,7 +370,7 @@ function riskBox(e) {
   if (!any && !AT_RISK.includes(e.kind)) return "";
   const r = rk[P], own = r.own, pr = own.pr;
   const ownTxt = own.lvl < 0 ? `Nothing threatens it directly in ${PER[P]}.`
-    : `Own: threats ${pr.threat}${pr.relief ? " − mitigation " + pr.relief : ""}, × vulnerability ${e.vuln || 2} = ${own.score} → <b>${LEVELS[own.lvl]}</b>.`;
+    : `Own: threats ${pr.threat}${pr.relief ? " − mitigation " + pr.relief : ""}, × vulnerability ${e.vuln || 2} = ${own.score} → <b>${LEVELS[own.lvl]}</b>.${thrRiskText(e, pr)}`;
   const f = r.from, inhTxt = !f ? "" : ` Inherited: <b>${LEVELS[r.inh]}</b> from ${esc(nameOf(f.e))}, which it depends on (${REL_TYPES[f.r.type].label}, ${INTENSITY[f.r.int[P]]})${f.lost ? ", lost in this period" : ", at " + LEVELS[f.lvl]}.`;
   const now = !any ? `No hazard threatens this yet, and nothing it depends on is at risk. Drag a “threatens” arrow from a hazard to it.`
     : `${PER[P]}: ${ownTxt}${inhTxt}${f && own.lvl >= 0 ? ` The higher counts: <b>${LEVELS[r.lvl]}</b>.` : ""}`;
@@ -376,7 +378,7 @@ function riskBox(e) {
     <div class="tv">${rk.map((x, i) => `<div class="${i === P ? "on" : ""}"><div class="lv" style="background:${x.lvl < 0 ? "transparent" : LEVEL_COLORS[x.lvl]};color:${x.lvl > 1 ? "#fff" : "#222"}">${x.lvl < 0 ? "–" : LEVELS[x.lvl]}</div><div class="p">${PER[i]}</div></div>`).join("")}</div>
     <div class="vrow"><label for="iVuln">How vulnerable is it?</label><select id="iVuln">${[1, 2, 3].map(v => `<option value="${v}" ${e.vuln === v ? "selected" : ""}>${LEVELS[v]}</option>`).join("")}</select></div>
     <div class="small" style="margin-top:7px">${now}</div>
-    <div class="src">Risk = strength of the threats × vulnerability, lowered by mitigation (1–2 low · 3–5 medium · 6 or more high), or inherited through “supports” and “supplies”: a strong dependence passes the risk on unchanged, a medium one a level lower, a weak one two levels lower, a lost supplier passes on high.</div></div>`;
+    <div class="src">Risk = strength of the threats × vulnerability, lowered by mitigation (1–2 low · 3–5 medium · 6 or more high), or inherited through “supports” and “supplies”: a strong dependence passes the risk on unchanged, a medium one a level lower, a weak one two levels lower, a lost supplier passes on high.${e.thr && e.thr.length ? " A crossed threshold is a climate threat: low when it is crossed by less than 0.5 °C or 5 %, high from 1.5 °C or 15 %; with the climate hazards you drew, only the higher counts." : ""}</div></div>`;
 }
 function transitionTo(e, code, k) {
   const g = EFGS[code] || { name: code, realm: e.realm };
@@ -390,6 +392,7 @@ function transitionTo(e, code, k) {
 }
 function inspector() {
   const box = $("#inspector");
+  if (!sel && loopView) return loopsPanel(box);
   if (!sel) {
     box.innerHTML = `<h2>Start here</h2>
       <ol class="how"><li>Drag elements from the library onto the block.</li>
@@ -400,6 +403,7 @@ function inspector() {
     return;
   }
   if (sel.t === "m") return multiPanel(box);
+  if (sel.t === "town") return townPanel(box);
   if (sel.t === "g") return groupPanel(box);
   if (sel.t === "e") {
     const e = byId(sel.id);
@@ -416,6 +420,7 @@ function inspector() {
     box.innerHTML = `<h2>${title}</h2><div class="kind">${sub}${grp ? ` · <button class="linkbtn" id="iGrp">${esc(grp.name)}</button>` : ""}</div>
       ${taxon}${rlBox}
       ${e.kind === "driver" || e.kind === "flow" ? "" : readoutBox(e)}
+      ${thresholdsBox(e)}
       ${climateBox(e)}
       ${riskBox(e)}
       <div class="field"><label>State in each period</label><div class="st3">${PER.map(p => `<div class="p">${p}</div>`).join("")}${[0, 1, 2].map(i => `<select data-i="${i}" class="${i === P ? "cur" : ""}">${STATES.map(s => `<option ${s === e.states[i] ? "selected" : ""}>${s}</option>`).join("")}</select>`).join("")}</div></div>
@@ -435,6 +440,7 @@ function inspector() {
     $$("#inspector [data-ev]").forEach(inp => inp.onchange = () => { const en = JSON.parse(JSON.stringify(rangeOf(e))), k = inp.dataset.ev, v = +inp.value; (k[0] === "t" ? en.t : en.p)[+k[1]] = v; en.src = (e.env && e.env.src) || ""; e.env = en; save(); render(); inspector(); const d = $("#inspector .rng"); if (d) d.open = true; });
     const es = $("#envSrc"); if (es) es.oninput = ev => { e.env = JSON.parse(JSON.stringify(rangeOf(e))); e.env.src = ev.target.value; save(true); };
     const vu = $("#iVuln"); if (vu) vu.onchange = ev => { e.vuln = +ev.target.value; save(); render(); inspector(); };
+    wireThresholds(e);
     if (e.kind === "species") {
       const setRl = typing => { const c = $("#rlCode").value; e.rl = c ? { code: c, scope: $("#rlScope").value, src: $("#rlSrc").value } : null; save(typing === true); render(); };
       $("#rlCode").onchange = setRl; $("#rlScope").onchange = setRl; $("#rlSrc").oninput = () => setRl(true);
@@ -447,6 +453,7 @@ function inspector() {
     box.innerHTML = `<h2>Relation</h2><div class="kind">${esc(nameOf(a))} → ${esc(nameOf(b))}</div>
       ${regional ? `<div class="note warnbox">${esc(nameOf(b))} is a regional climate signal. No single intervention reduces it. Point this arrow at what the intervention protects instead.</div>` : ""}
       <div class="field"><label>What does it do?</label><select id="rT">${Object.keys(REL_TYPES).map(k => `<option value="${k}" ${k === r.type ? "selected" : ""}>${REL_TYPES[k].label}</option>`).join("")}</select></div>
+      ${signField(r)}
       <div class="field"><label>How do you know?</label><select id="rS">${Object.keys(STATUS).map(k => `<option value="${k}" ${k === r.status ? "selected" : ""}>${STATUS[k].label}</option>`).join("")}</select><div class="hintline">${st.hint}</div></div>
       <div class="field"><label>Strength in each period</label><div class="st3">${PER.map(p => `<div class="p">${p}</div>`).join("")}${[0, 1, 2].map(i => `<select data-i="${i}" class="${i === P ? "cur" : ""}">${INTENSITY.map((s, k) => `<option value="${k}" ${k === r.int[i] ? "selected" : ""}>${s}</option>`).join("")}</select>`).join("")}</div></div>
       <div class="field"><label>Because <span class="warn" id="rW"></span></label><textarea id="rB" placeholder="Why does this relation exist?">${esc(r.because)}</textarea></div>
@@ -460,6 +467,7 @@ function inspector() {
     $("#rB").oninput = ev => { r.because = ev.target.value; flags(); save(true); render(); };
     $("#rSrc").oninput = ev => { r.src = ev.target.value; flags(); save(true); render(); };
     $("#rF").onclick = () => { [r.from, r.to] = [r.to, r.from]; save(); render(); inspector(); };
+    wireSign(r);
     $("#rD").onclick = deleteSelected;
   }
 }
@@ -515,7 +523,10 @@ function openSources() {
     <h2>Layers</h2><table class="stack"><tbody>
       ${row("Terrain", src.base, 1)}${hasLayer("efg") ? `<tr><td><b>Ecosystems</b></td><td>Data: ${esc(lcText.replace(/\.$/, ""))}${fn(...lcN)}; mean temperature and summer rain from CHELSA V2.1${fn(4)}; valley floors and rivers from the terrain. Classification: IUCN Global Ecosystem Typology functional groups${fn(5, 6)}, assigned to the data by rule, not taken from a mapped product, so check them against the ground.</td></tr>` : ""}${row("Vegetation", lcText, ...lcN)}${row("Temperature", src.temp, 4, 7)}${hasLayer("prec") ? row("Precipitation", src.prec, 4, 7) : ""}${row("Hydrology", src.hydro, 8)}
       ${row("Species", (R.species ? R.species.source + " Fetched " + (R.species.fetched || "") + ". " : "Live query of GBIF occurrence records inside the block. ") + "Most-recorded species first; records show where people looked, not everything that lives here.", 9)}
-      ${row("Values under an element", src.readout, 4)}</tbody></table>
+      ${row("Values under an element", src.readout, 4)}
+      ${hasLayer("towns") ? (R.towns && R.towns.length && !R.towns[0].source ? row("Settlements", "Towns over a size you choose, and every seat of a district or higher: name, people and seat of government. Built-up land from the land cover.", 8, ...lcN) : row("Settlements", (R.towns && R.towns.length ? R.towns[0].source + " " : "") + "Built-up land from the land cover.", ...lcN)) : ""}
+      ${R.layers.temp.some(Boolean) ? row("Isotherm (Advanced)", "Lines of equal yearly mean temperature, drawn from the temperature values of the scenario on view; their height is read from the terrain under them.", 4, 1) : ""}
+      ${R.values.elev ? row("Sea level (Advanced)", "Land below a chosen rise of the global mean sea level that is open to the sea, from the terrain model in 0.1 m steps. The marks are the median projections for 2100, measured from 1995–2014. No dikes, no sinking ground, no storm surge.", 1, 7) : ""}</tbody></table>
     <p class="note">Temperature and precipitation are 30-year averages: 1981–2010 observed, 2041–2070 and 2071–2100 projected under the chosen IPCC scenario.${fn(7)} Between two periods the time slider blends the maps for the eye; the values and the network always belong to one of the three periods. Yearly precipitation changes little in most of Europe; the warmest quarter (“Summer”) changes more. Change in vegetation, water, species and human systems is argued in the network, with its evidence marked as observed, projected, inferred or proposed. Climate ranges of the ecosystem groups are rough defaults and should be replaced with sourced values.</p>
     ${R.warnings.length ? `<h2>Notes from the generator</h2><ul>${R.warnings.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
     <h2>References</h2><ol class="refs">
@@ -525,8 +536,8 @@ function openSources() {
       <li id="ref4">Karger, Dirk N., et al. “Climatologies at High Resolution for the Earth’s Land Surface Areas.” <i>Scientific Data</i> 4 (2017): 170122. CHELSA V2.1.</li>
       <li id="ref5">Keith, David A., José R. Ferrer-Paris, Emily Nicholson, and Richard T. Kingsford, eds. <i>The IUCN Global Ecosystem Typology 2.0: Descriptive Profiles for Biomes and Ecosystem Functional Groups.</i> Gland: IUCN, 2020.</li>
       <li id="ref6">Keith, David A., et al. “A Function-Based Typology for Earth’s Ecosystems.” <i>Nature</i> 610 (2022): 513–18. Codes and names of the functional groups follow version 2.1.</li>
-      <li id="ref7">IPCC. <i>Climate Change 2021: The Physical Science Basis.</i> Contribution of Working Group I to the Sixth Assessment Report. Cambridge: Cambridge University Press, 2021. Scenarios SSP1-2.6, SSP3-7.0 and SSP5-8.5.</li>
-      <li id="ref8">OpenStreetMap contributors. <i>OpenStreetMap.</i> Open Database License (ODbL). Rivers and canals.</li>
+      <li id="ref7">IPCC. <i>Climate Change 2021: The Physical Science Basis.</i> Contribution of Working Group I to the Sixth Assessment Report. Cambridge: Cambridge University Press, 2021. Scenarios SSP1-2.6, SSP3-7.0 and SSP5-8.5; global mean sea-level projections in chapter 9.</li>
+      <li id="ref8">OpenStreetMap contributors. <i>OpenStreetMap.</i> Open Database License (ODbL). Rivers and canals; towns, their population and seats of government.</li>
       <li id="ref9">GBIF.org. <i>Global Biodiversity Information Facility:</i> occurrence records. IUCN Red List categories as reported by GBIF.</li>
     </ol></div>`;
   o.classList.remove("hidden");
@@ -575,6 +586,7 @@ function reportHTML() {
       ["", r => `<button class="rdel noprint" data-del="${r.id}" title="Delete this relation">×</button>`]])}
     <h2>Risk by period</h2>${rows(S.entities.filter(e => e.kind !== "driver" && [0, 1, 2].some(p => riskOf(e, p).lvl >= 0)), [["Element", name],
       ["Vulnerability", e => `<select class="rsel" data-e="${e.id}" data-f="vuln">${opt([1, 2, 3].map(v => [v, LEVELS[v]]), e.vuln, x => x[0])}</select>`]].concat(PER.map((p, i) => [p, e => { const k = riskOf(e, i), l = k.lvl; return l < 0 ? "–" : `<span class="lvl" style="background:${LEVEL_COLORS[l]};color:${l > 1 ? "#fff" : "#222"}">${LEVELS[l]}</span>${k.inh > k.own.lvl ? `<span class="via"> via ${esc(nameOf(k.from.e))}</span>` : ""}`; }])))}
+    ${reportAdvanced()}
     <h2>This block</h2><table class="stack"><tbody>
       <tr><td><b>Region</b></td><td>${esc(R.name)}${R.extent ? " · " + R.extent : ""}</td></tr>
       <tr><td><b>Coordinates</b></td><td>${bb ? `${bb[0].toFixed(3)}–${bb[1].toFixed(3)}° N, ${bb[2].toFixed(3)}–${bb[3].toFixed(3)}° E` : "–"} <span class="dimtxt">· the area GBIF searches for species</span></td></tr>
@@ -583,11 +595,32 @@ function reportHTML() {
     <textarea class="rnotes noprint" id="rpNotes" placeholder="Anything the tables don't say: observations, open questions, sources still to find, a commentary on the network as a whole">${esc(S.notes || "")}</textarea>
     <div class="rnotes-print" id="rpNotesPrint">${S.notes ? esc(S.notes) : `<span class="dimtxt">–</span>`}</div>`;
 }
+/* Thresholds, feedback loops and the settlements written up: only when there are any. */
+function reportAdvanced() {
+  const name = e => `<button class="rname" data-go="e" data-id="${e.id}">${e.kind === "species" ? `<i>${esc(e.code)}</i>` : `<b>${esc(nameOf(e))}</b>`}</button>`;
+  const table = (cols, rows) => `<table class="stack"><thead><tr>${cols.map(c => `<th>${c}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  let out = "";
+  const thr = S.entities.filter(e => e.thr && e.thr.length);
+  if (thr.length) out += `<h2>Thresholds · ${esc(SCN)}</h2>` + table(["Element", "Limit", "Crossed", "Source"], thr.flatMap(e => e.thr.map(t => {
+    const v = sample(e.x, e.y), arr = v && v[t.v], k = arr ? [0, 1, 2].find(i => thrStrength(t, arr[i])) : undefined;
+    return [name(e), `${THR_VARS[t.v].name} ${t.op} ${t.lim} ${THR_VARS[t.v].unit}`, k === undefined ? "holds" : `<span class="viol">from ${PER[k]}</span>`, t.src ? esc(t.src) : `<span class="warn">missing</span>`];
+  })));
+  const seen = {};
+  [0, 1, 2].forEach(p => findLoops(p).forEach(l => { (seen[l.key] = seen[l.key] || { l, per: [] }).per.push(PER[p]); }));
+  const loops = Object.values(seen);
+  if (loops.length) out += `<h2>Feedback loops</h2>` + table(["Kind", "Chain", "Active in"], loops.map(({ l, per }) => [
+    l.kind === "R" ? "Reinforcing" : "Balancing",
+    l.nodes.map((id, i) => `${esc(nameOf(byId(id)))} <b>${relSign(relById(l.rels[i])) < 0 ? "−" : "+"}</b>→ `).join("") + esc(nameOf(byId(l.nodes[0]))), per.join(", ")]));
+  const towns = (R.towns || []).filter(t => S.towns && S.towns[t.id] && (S.towns[t.id].known.trim() || S.towns[t.id].link.trim()));
+  if (towns.length) out += `<h2>Settlements</h2>` + table(["Town", "People", "Known for", "Climate link", "Source"], towns.map(t => { const n = S.towns[t.id];
+    return [`<button class="rname" data-go="town" data-id="${t.id}"><b>${esc(t.name)}</b></button>`, t.pop ? "about " + (Math.round(t.pop / 1000) * 1000).toLocaleString("en-GB") : "–", esc(n.known) || "–", esc(n.link) || "–", n.src ? esc(n.src) : `<span class="warn">missing</span>`]; }));
+  return out;
+}
 const selKey = () => sel && (sel.t === "e" || sel.t === "r") ? sel.id : null;
 /* For the printed report: the block with the network in the last period, and the exploded view, as pictures. The view
    on screen (period, zoom, exploded or not, selection) is put back as it was afterwards. */
 async function reportFigures() {
-  const keep = { TT, Z, VIEW: VIEW ? Object.assign({}, VIEW) : null, ex: exploded, sel, trace };
+  const keep = { TT, Z, VIEW: VIEW ? Object.assign({}, VIEW) : null, ex: exploded, sel, trace, cmp: cmpOn, iso: isoOn, sea: seaOn };
   const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
   const figs = [];
   togglePlay(false);
@@ -601,7 +634,8 @@ async function reportFigures() {
   } finally {
     if (exploded !== keep.ex) setExploded(keep.ex);
     setTime(keep.TT); Z = keep.Z; VIEW = keep.VIEW; trace = keep.trace;
-    sel = keep.sel && (keep.sel.t === "m" || keep.sel.t === "g" || (keep.sel.t === "e" ? byId(keep.sel.id) : relById(keep.sel.id))) ? keep.sel : null;
+    sel = keep.sel && (keep.sel.t === "m" || keep.sel.t === "g" || keep.sel.t === "town" || (keep.sel.t === "e" ? byId(keep.sel.id) : relById(keep.sel.id))) ? keep.sel : null;
+    if (keep.cmp) setCompare(true); if (keep.iso) setIso(true); if (keep.sea) setSea(true);
     render(); inspector(); toolbar();
   }
   return figs;
