@@ -18,7 +18,7 @@ const GUIDE = [
   { img: "assets/guide/06_exploded.jpg", wide: true, t: "Take it apart",
     p: ["The exploded view lifts the layers apart: terrain, water, rainfall, temperature, vegetation and ecosystems, with the network on top as lines of flow. The slider on its left sets the distance between them."] },
   { img: "assets/guide/08_advanced.jpg", wide: true, t: "Advanced tools",
-    p: ["Switch to Advanced in the top bar for five more tools. Thresholds, in an element's panel: the limit it can't survive (mean temperature, rain per year or summer rain), with its source. A crossed limit marks the element and counts in Risk as a climate threat.",
+    p: ["Choose Advanced under Tools in the top bar for five more tools. Thresholds, in an element's panel: the limit it can't survive (mean temperature, rain per year or summer rain), with its source. A crossed limit marks the element and counts in Risk as a climate threat.",
         "Compare cuts the block with a line, with a period and scenario on each side, for temperature, summer rain or rain per year. Isotherm draws where the yearly mean is one temperature in each period, and how high that line lies. Sea level, on blocks by the sea, shows the land below a rise you choose. Loops finds the closed chains in your network: reinforcing (R) or balancing (B)."] },
   { img: "assets/guide/07_report.jpg", wide: true, t: "Write it up",
     p: ["The field report lists everything you have made as tables you can edit, and shows what is still missing: a reason, a source, a state. It ends with a box for your own notes and commentary, prints with the block and the exploded view, and Save keeps the whole report as a file."] }

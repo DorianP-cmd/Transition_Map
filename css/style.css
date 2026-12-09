@@ -827,7 +827,8 @@ body:not(.adv) .advonly{display:none}
   header .ctx{min-width:0;overflow:hidden;text-overflow:ellipsis}
   header .time{flex:none}
   header .file{flex:none;margin-left:4px}
-  .tslider{width:clamp(190px,21vw,330px)}
+  .tslider{width:clamp(160px,17vw,330px)}
+  header .ctx #regionMeta{white-space:nowrap}
 }
 
 /* the element kinds: a column at the top right of the block, so the tools fit in one row */

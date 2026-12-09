@@ -10,7 +10,7 @@ if (/[?&](adv|advanced)(=|&|$)/i.test(location.search)) ADV = true;
 let cmpOn = false, isoOn = false, seaOn = false, loopView = false, loopFocus = null;
 function markMode() {
   document.body.classList.toggle("adv", ADV);
-  $$("#modeSw button").forEach(b => { const on = (b.dataset.m === "adv") === ADV; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+  const sel = $("#modeSel"); if (sel) sel.value = ADV ? "adv" : "basic";
 }
 function setMode(adv) {
   ADV = !!adv;
@@ -21,10 +21,11 @@ function setMode(adv) {
 }
 function wireMode() {
   markMode();
-  $$("#modeSw button").forEach(b => b.onclick = () => {
-    setMode(b.dataset.m === "adv");
+  const sel = $("#modeSel");
+  if (sel) sel.onchange = () => {
+    setMode(sel.value === "adv"); sel.blur();
     status(ADV ? "Advanced: thresholds, compare, isotherm, sea level and loops" : "Basic");
-  });
+  };
 }
 /* A new region: nothing of the last one is kept. */
 function resetAdvanced() {
