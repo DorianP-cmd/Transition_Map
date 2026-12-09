@@ -520,6 +520,8 @@ function openSources() {
       ${row("View", cam.elevation ? `Orthographic, ${cam.elevation}° above the horizon, turned ${cam.azimuth}° west of north. Heights exaggerated ${(+cam.vertical_exaggeration).toFixed(1)}× (${Math.round(cam.lowest_m)} to ${Math.round(cam.highest_m)} m).` : "")}
       ${row("Scenarios", R.scenarioLabels.map(l => l + " (" + SCENARIOS.find(x => x.label === l).name + ")").join(", "))}
       ${row("Package made", R.generated)}</tbody></table>
+    <h2>Transitions</h2><table class="stack"><tbody>
+      ${row("Seminar", SEMINAR.code)}${row("Authors", SEMINAR.authors)}</tbody></table>
     <h2>Layers</h2><table class="stack"><tbody>
       ${row("Terrain", src.base, 1)}${hasLayer("efg") ? `<tr><td><b>Ecosystems</b></td><td>Data: ${esc(lcText.replace(/\.$/, ""))}${fn(...lcN)}; mean temperature and summer rain from CHELSA V2.1${fn(4)}; valley floors and rivers from the terrain. Classification: IUCN Global Ecosystem Typology functional groups${fn(5, 6)}, assigned to the data by rule, not taken from a mapped product, so check them against the ground.</td></tr>` : ""}${row("Vegetation", lcText, ...lcN)}${row("Temperature", src.temp, 4, 7)}${hasLayer("prec") ? row("Precipitation", src.prec, 4, 7) : ""}${row("Hydrology", src.hydro, 8)}
       ${row("Species", (R.species ? R.species.source + " Fetched " + (R.species.fetched || "") + ". " : "Live query of GBIF occurrence records inside the block. ") + "Most-recorded species first; records show where people looked, not everything that lives here.", 9)}

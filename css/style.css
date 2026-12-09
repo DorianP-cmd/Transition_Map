@@ -820,3 +820,18 @@ body:not(.adv) .advonly{display:none}
 .readtip .rt-town{margin:-2px 0 7px;padding-bottom:6px;border-bottom:1px solid var(--line)}
 .readtip .rt-town b{font-weight:700;color:var(--ink)}
 .readtip .rt-town span{display:block;font-size:10.5px;color:#1f5fbf}
+
+/* one row: the title, the region, the time and the file buttons on the right */
+@media (min-width:981px){
+  header{flex-wrap:nowrap}
+  header .ctx{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  header .time{flex:none}
+  header .file{flex:none;margin-left:4px}
+  .tslider{width:clamp(190px,21vw,330px)}
+}
+
+/* the element kinds: a column at the top right of the block, so the tools fit in one row */
+.canvasWrap .kinds{position:absolute;top:10px;right:12px;z-index:4;margin:0;display:flex;flex-direction:column;align-items:stretch;gap:4px;flex-wrap:nowrap}
+.canvasWrap .kinds .chip{justify-content:flex-start;background:rgba(255,255,255,.92)}
+.canvasWrap .kinds .chip:not(.on){background:rgba(255,255,255,.7)}
+.sea-card{right:150px}
