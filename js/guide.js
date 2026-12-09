@@ -10,13 +10,14 @@ const GUIDE = [
         "Hover an element and drag from one of its dots to another element to connect them. Then say what the relation does, how you know it (observed, projected, inferred or proposed) and why."] },
   { img: "assets/guide/04_time.jpg", wide: true, t: "Move through time",
     p: ["The time slider blends the climate maps from one period into the next, and the play button runs through all three. Change the IPCC scenario at the top to see a lower or a higher emissions path.",
-        "Each element has a state in every period (present, declining, lost, new …) and each relation a strength, so the network itself changes over time."] },
+        "Each element has a state in every period (present, declining, lost, new …) and each relation a strength, so the network itself changes over time.",
+        "Read (R) shows, wherever you point on the block, the temperature, rain and summer rain of the period on screen, with the change since 1981–2010, and the ecosystem group and its biome."] },
   { img: "assets/guide/05_risk.jpg", wide: true, t: "Read the risk",
     p: ["The risk view colours every element by how much is at stake: the pressure from the threats on it, times the vulnerability you rate. An element also inherits the risk of what it depends on, through “supports” and “supplies”, shown as a dashed ring. Isolate follows one cascade through the network and greys out the rest."] },
   { img: "assets/guide/06_exploded.jpg", wide: true, t: "Take it apart",
     p: ["The exploded view lifts the layers apart: terrain, water, rainfall, temperature, vegetation and ecosystems, with the network on top as lines of flow. The slider on its left sets the distance between them."] },
   { img: "assets/guide/07_report.jpg", wide: true, t: "Write it up",
-    p: ["The field report lists everything you have made as tables you can edit, and shows what is still missing: a reason, a source, a state. It prints with the block and the exploded view, and Save keeps the whole report as a file."] }
+    p: ["The field report lists everything you have made as tables you can edit, and shows what is still missing: a reason, a source, a state. It ends with a box for your own notes and commentary, prints with the block and the exploded view, and Save keeps the whole report as a file."] }
 ];
 let gdAt = 0;
 function guidePage(i) {

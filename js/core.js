@@ -33,7 +33,7 @@ const plural = (n, w, many) => `${n} ${n === 1 ? w : many || w + "s"}`;
 function blankReport() {
   return { app: "transitions-atlas", version: 3, scenario: SCN, periods: PER, author: "",
            region: { id: R.id, name: R.name, bbox: R.bbox ? R.bbox.slice() : null },
-           custom: { driver: [], human: [], flow: [], intervention: [] }, entities: [], relations: [], groups: [] };
+           custom: { driver: [], human: [], flow: [], intervention: [] }, entities: [], relations: [], groups: [], notes: "" };
 }
 /* Flora or fauna: from the GBIF group the species came from, else from its common name. */
 function guessTaxon(e) {
@@ -48,6 +48,7 @@ function migrate(d) {
   d = d || {};
   const out = blankReport();
   out.author = d.author || out.author;
+  out.notes = typeof d.notes === "string" ? d.notes.slice(0, 20000) : "";
   if (SCENARIOS.some(x => x.label === d.scenario)) out.scenario = d.scenario;
   for (const k in out.custom) if (d.custom && Array.isArray(d.custom[k])) out.custom[k] = d.custom[k].filter(x => typeof x === "string" && x.trim()).map(x => x.trim().slice(0, 60));
   if (d.region && Array.isArray(d.region.bbox) && d.region.bbox.length === 4 && d.region.bbox.every(n => n !== null && n !== "" && isFinite(+n))) out.region.bbox = d.region.bbox.map(Number);
@@ -136,10 +137,10 @@ function loadValues(done) {
   });
 }
 /* Average of the values in a small radius around a point on the block. null = not on the terrain. */
-function sample(x, y) {
+function sample(x, y, radius) {
   const ref = VAL.temp || VAL.lc;
   if (!ref) return null;
-  const W = ref.width, H = ref.height, r = Math.max(3, Math.round(5 * R.size[0] / 1400)), E = R.enc;
+  const W = ref.width, H = ref.height, r = radius != null ? radius : Math.max(3, Math.round(5 * R.size[0] / 1400)), E = R.enc;
   let n = 0, fl = 0, el = 0;
   const t = [0, 0, 0], pa = [0, 0, 0], ps = [0, 0, 0], cls = {}, ecl = {};
   for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {

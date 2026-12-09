@@ -299,10 +299,44 @@ async function takeShot() {
   } catch (err) { status("The picture could not be made in this browser"); }
 }
 
+/* ---------- the two side panels: drag their inner edge to make them wider or narrower ----------
+   The widths are CSS variables on <main>, kept in this browser. Double-click an edge for the standard width. */
+const PANEL_W = { L: { v: "--lw", std: 256, min: 210, max: 560 }, R: { v: "--rw", std: 300, min: 250, max: 620 } };
+function setPanelWidth(side, w, keep) {
+  const p = PANEL_W[side], max = Math.min(p.max, Math.round(innerWidth * 0.42));
+  w = Math.max(p.min, Math.min(max, Math.round(w)));
+  $("main").style.setProperty(p.v, w + "px");
+  if (keep) try { localStorage.setItem("atlas:panel:" + side, String(w)); } catch (_) {}
+  return w;
+}
+function wirePanelResize() {
+  for (const side of ["L", "R"]) {
+    let w0 = null;
+    try { w0 = +localStorage.getItem("atlas:panel:" + side) || null; } catch (_) {}
+    if (w0) setPanelWidth(side, w0);
+    const h = $(side === "L" ? "#rzL" : "#rzR");
+    h.addEventListener("pointerdown", ev => {
+      ev.preventDefault();
+      const sx = ev.clientX, start = $(side === "L" ? "aside.left" : "aside.right").getBoundingClientRect().width;
+      h.classList.add("on"); document.body.classList.add("resizing");
+      const mv = m => { setPanelWidth(side, start + (side === "L" ? m.clientX - sx : sx - m.clientX)); };
+      const up = m => {
+        removeEventListener("pointermove", mv); removeEventListener("pointerup", up);
+        h.classList.remove("on"); document.body.classList.remove("resizing");
+        setPanelWidth(side, start + (side === "L" ? m.clientX - sx : sx - m.clientX), true);
+        if (R) render();
+      };
+      addEventListener("pointermove", mv); addEventListener("pointerup", up);
+    });
+    h.addEventListener("dblclick", () => { setPanelWidth(side, PANEL_W[side].std, true); try { localStorage.removeItem("atlas:panel:" + side); } catch (_) {} if (R) render(); });
+  }
+}
+
 /* ---------- left panes ---------- */
 function showPane(t) {
   $$("#leftTabs button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
   $("#paneLib").classList.toggle("hidden", t !== "lib");
+  $("#libHead").classList.toggle("hidden", t !== "lib");
   $("#paneLayers").classList.toggle("hidden", t !== "layers");
   $("#paneProgress").classList.toggle("hidden", t !== "progress");
   if (t === "progress") buildProgress();
@@ -336,7 +370,7 @@ function openFile(file) {
 const LAST_OWN = "atlas:v3:lastOwn";
 function openWorkspace(region) {
   R = region;
-  sel = null; msel.clear(); trace = null; connect = false; connectFrom = null; riskView = false; solo = null; namesMode = null; mapHidden = false;
+  sel = null; msel.clear(); trace = null; connect = false; connectFrom = null; riskView = false; reading = false; solo = null; namesMode = null; mapHidden = false;
   hiddenKinds.clear(); filt.type = filt.status = null;
   exploded = false; tempBefore = null;
   $("#canvas").classList.remove("hidden"); $("#canvasEx").classList.add("hidden"); $("#tools").classList.remove("off"); $(".legendWrap").classList.remove("off"); $("#viewCtl").classList.remove("hidden");
@@ -394,6 +428,64 @@ async function openDemo() {
   catch (err) { showStart("The demo could not be loaded (" + (err && err.message || err) + ")."); }
 }
 
+/* ---------- start screen: the regions on a map of Europe ----------
+   Every region is drawn to scale (its 100 × 75 km box). Pointing at a region in the list lights it up on the map and the
+   other way round; a click on either opens it. The outline is Natural Earth, projected like EPSG:3035 (assets/europe.js). */
+const DEMO_AREA = { id: "demo", name: "Pfalz, Germany", bbox: [48.986, 49.6704, 7.4716, 8.8592] };
+function euProj(lon, lat) {
+  const P = EUROPE.proj, d = Math.PI / 180, s1 = Math.sin(P.lat0 * d), c1 = Math.cos(P.lat0 * d), ph = lat * d, dl = (lon - P.lon0) * d;
+  const k = Math.sqrt(2 / (1 + s1 * Math.sin(ph) + c1 * Math.cos(ph) * Math.cos(dl)));
+  const x = P.r * k * Math.cos(ph) * Math.sin(dl), y = P.r * k * (c1 * Math.sin(ph) - s1 * Math.cos(ph) * Math.cos(dl));
+  return [(x - P.x0) * P.sc, (P.y1 - y) * P.sc];
+}
+let mapItems = [];
+async function drawStartMap(hosted, recs) {
+  const box = $("#stMap");
+  try { if (!window.EUROPE) await loadScript("assets/europe.js" + (window.ATLAS_V ? "?v=" + window.ATLAS_V : "")); }
+  catch (_) { box.classList.add("hidden"); $("#start").classList.remove("withmap"); return; }
+  const items = hosted.map(h => ({ id: h.id, name: h.name, bbox: Array.isArray(h.bbox) ? h.bbox : null, kind: "hosted", open: () => openHosted(h.id) }))
+    .concat(recs.filter(r => r.meta && Array.isArray(r.meta.bbox) && r.meta.bbox.length === 4).map(r => ({ id: r.id, name: r.name, bbox: r.meta.bbox.map(Number), kind: "local", open: () => openStored(r.id) })))
+    .concat([Object.assign({ kind: "demo", open: openDemo }, DEMO_AREA)]);
+  /* a list written by an older generator has no coordinates: read them from each region's region.json */
+  await Promise.all(items.filter(i => !i.bbox && i.kind === "hosted").map(async i => {
+    try { const m = await (await fetch(`regions/${encodeURIComponent(i.id)}/region.json`, { cache: "no-store" })).json(); if (Array.isArray(m.bbox)) i.bbox = m.bbox.map(Number); } catch (_) {}
+  }));
+  mapItems = items.filter(i => i.bbox && i.bbox.every(n => isFinite(n)));
+  const E = window.EUROPE, cur = R ? (R.demo ? "demo" : R.id) : null;
+  const shapes = mapItems.map((it, k) => {
+    const [la0, la1, lo0, lo1] = it.bbox, pts = [[lo0, la0], [lo1, la0], [lo1, la1], [lo0, la1]].map(p => euProj(p[0], p[1]));
+    const cx = pts.reduce((s, p) => s + p[0], 0) / 4, cy = pts.reduce((s, p) => s + p[1], 0) / 4, right = cx < E.w * 0.72;
+    const short = String(it.name).split(",")[0];
+    return `<g class="mr ${it.kind} ${it.id === cur ? "cur" : ""}" data-id="${esc(it.id)}" tabindex="-1">
+      <circle class="ping" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="10"/>
+      <polygon points="${pts.map(p => p.map(v => v.toFixed(1)).join(",")).join(" ")}"/>
+      <circle class="hit" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="26"/>
+      <text x="${(cx + (right ? 22 : -22)).toFixed(1)}" y="${(cy + 6).toFixed(1)}" text-anchor="${right ? "start" : "end"}">${esc(it.kind === "demo" ? short + " · demo" : short)}</text></g>`;
+  }).join("");
+  box.innerHTML = `<div class="st-h">The regions on a map</div>
+    <svg viewBox="0 0 ${E.w} ${E.h}" role="img" aria-label="Map of Europe with the regions"><path class="eu-grat" d="${E.grat}"/><path class="eu-land" d="${E.land}"/><path class="eu-lake" d="${E.lakes}"/><path class="eu-border" d="${E.borders}"/><g class="eu-regions">${shapes}</g></svg>
+    <div class="st-mapnote" id="stMapNote">${mapItems.length > 1 ? "Point at a region to find it; click to open it." : "The regions appear here as they are put on the website."}</div>
+    <div class="st-credit">Map: Natural Earth</div>`;
+  box.classList.remove("hidden"); $("#start").classList.add("withmap");
+  $$("#stMap .mr").forEach(g => {
+    const id = g.dataset.id, it = mapItems.find(i => i.id === id);
+    g.onmouseenter = () => mapLight(id, true); g.onmouseleave = () => mapLight(id, false);
+    g.onclick = () => it && it.open();
+  });
+  const rows = [...$$("#hosted .st-open")].map(b => [b, b.dataset.id]).concat([...$$("#stored .st-row")].map(r => [r, r.dataset.id]), [[$("#startDemo"), "demo"]]);
+  rows.forEach(([el, id]) => { if (!el || el.dataset.mapWired === id) return; el.dataset.mapWired = id;
+    el.addEventListener("mouseenter", () => mapLight(id, true)); el.addEventListener("mouseleave", () => mapLight(id, false));
+    el.addEventListener("focus", () => mapLight(id, true)); el.addEventListener("blur", () => mapLight(id, false)); });
+}
+function mapLight(id, on) {
+  const g = document.querySelector(`#stMap .mr[data-id="${CSS.escape(id)}"]`);
+  if (g) { g.classList.toggle("hl", on); if (on) g.parentNode.appendChild(g); }
+  $$(`#hosted .st-open[data-id="${CSS.escape(id)}"], #stored .st-row[data-id="${CSS.escape(id)}"]`).forEach(el => el.classList.toggle("hl", on));
+  if (id === "demo") $("#startDemo").classList.toggle("hl", on);
+  const it = mapItems.find(i => i.id === id), note = $("#stMapNote");
+  if (note && it) note.textContent = on ? it.name + (it.kind === "demo" ? " · the demo" : "") : (mapItems.length > 1 ? "Point at a region to find it; click to open it." : "The regions appear here as they are put on the website.");
+}
+
 /* ---------- start screen ---------- */
 function startMessage(text, bad) { const m = $("#startMsg"); m.textContent = text || ""; m.classList.toggle("bad", !!bad); }
 async function showStart(msg) {
@@ -413,6 +505,7 @@ async function showStart(msg) {
   }).join("") : "";
   $$("#hosted .st-open").forEach(b => b.onclick = () => openHosted(b.dataset.id));
   recs.splice(0, recs.length, ...recs.filter(r => !hosted.some(h => h.id === r.id && r.hosted)));   // listed above already
+  drawStartMap(hosted, recs);
   if (!recs.length) { box.innerHTML = ""; return; }
   box.innerHTML = `<div class="st-h">On this computer</div>` + recs.map(r => {
     const n = count(r.id), layers = Object.keys(r.files).filter(k => !k.startsWith("v_")).length;
@@ -501,6 +594,9 @@ async function boot() {
 
   /* left */
   $$("#leftTabs button").forEach(b => b.onclick = () => showPane(b.dataset.t));
+  const left = $("aside.left");
+  left.addEventListener("scroll", () => $("#lhead").classList.toggle("stuck", left.scrollTop > 2), { passive: true });
+  wirePanelResize();
   $("#q").oninput = buildLib;
 
   /* toolbar */
@@ -509,6 +605,7 @@ async function boot() {
     trace = trace ? null : "both"; toolbar(); render();
   };
   $("#btnRisk").onclick = () => { riskView = !riskView; toolbar(); buildLegend(); render(); };
+  $("#btnRead").onclick = () => setReading(!reading);
   $("#btnWide").onclick = () => { const on = $("main").classList.toggle("wide"); $("#btnWide").title = on ? "Show the library" : "Hide the library"; render(); };
   $("#spread").oninput = ev => setSpread(+ev.target.value / 100);
 
@@ -563,6 +660,9 @@ async function boot() {
     wheelAt = svgPoint(ev.clientX, ev.clientY);
     if (!wheelRaf) wheelRaf = requestAnimationFrame(() => { wheelRaf = 0; const z = wheelZ; wheelZ = 0; zoomTo(z, wheelAt.x, wheelAt.y); });
   }, { passive: false });
+  /* Read: the values of the value sheets under the pointer, for the period and scenario on screen */
+  cv.addEventListener("pointermove", ev => { if (reading) showReading(ev); });
+  cv.addEventListener("pointerleave", () => { if (reading) $("#readTip").classList.add("hidden"); });
   $("#zIn").onclick = () => zoomTo(Z * 1.5);
   $("#zOut").onclick = () => zoomTo(Z / 1.5);
   $("#zFit").onclick = () => { resetView(); render(); };
@@ -582,8 +682,9 @@ async function boot() {
     if (mod && k === "z") { if (!typing) { ev.preventDefault(); undo(); } return; }
     if (typing) return;
     if (mod && k === "a" && !exploded) { ev.preventDefault(); setMulti(S.entities.filter(kindShown).map(e => e.id)); return; }
-    if (ev.key === "Escape") { if (!$("#report").classList.contains("hidden")) return $("#report").classList.add("hidden"); setConnect(false); msel.clear(); select(null); }
+    if (ev.key === "Escape") { if (!$("#report").classList.contains("hidden")) return $("#report").classList.add("hidden"); if (reading) return setReading(false); setConnect(false); msel.clear(); select(null); }
     else if (k === "c" && !mod) setConnect(!connect);
+    else if (k === "r" && !mod && !exploded) setReading(!reading);
     else if (ev.key === "1" || ev.key === "2" || ev.key === "3") { togglePlay(false); setPeriod(+ev.key - 1); }
     else if (!exploded && (ev.key === "+" || ev.key === "=")) zoomTo(Z * 1.5);
     else if (!exploded && ev.key === "-") zoomTo(Z / 1.5);

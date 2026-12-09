@@ -8,8 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261208-1230">
-<script>window.ATLAS_V = "20261208-1230";   /* raised with every update, so browsers fetch the new files at once */</script>
+<link rel="stylesheet" href="css/style.css?v=20261209-1745">
+<script>window.ATLAS_V = "20261209-1745";   /* raised with every update, so browsers fetch the new files at once */</script>
 </head>
 <body>
 
@@ -48,14 +48,19 @@
 
   <main>
     <aside class="left">
-      <div class="seg full" id="leftTabs">
-        <button data-t="lib" class="on">Library</button><button data-t="layers">Layers</button><button data-t="progress">Progress</button>
+      <!-- stays at the top while the list below scrolls -->
+      <div class="lhead" id="lhead">
+        <div class="seg full" id="leftTabs">
+          <button data-t="lib" class="on">Library</button><button data-t="layers">Layers</button><button data-t="progress">Progress</button>
+        </div>
+        <div id="libHead">
+          <div class="chips" id="libTabs"></div>
+          <div id="libExtra" class="gbif hidden"></div>
+          <input class="search" id="q" placeholder="Search" aria-label="Search the library">
+        </div>
       </div>
       <div id="paneLib">
-        <div class="chips" id="libTabs"></div>
-        <div id="libExtra" class="gbif hidden"></div>
         <div id="gbifBox" class="gbif hidden"></div>
-        <input class="search" id="q" placeholder="Search" aria-label="Search the library">
         <div class="lib" id="lib"></div>
       </div>
       <div id="paneLayers" class="hidden"><div id="layerList"></div></div>
@@ -68,10 +73,12 @@
         <span class="sep"></span>
         <button class="btn" id="btnIso" title="Isolate the cascade around the selected element">Isolate</button>
         <button class="btn icon risk" id="btnRisk" title="Risk: colour everything by how much is at risk" aria-label="Risk"><svg viewBox="0 0 22 20" width="20" height="18"><rect x="2" y="12" width="4" height="5" rx="1" fill="#e6b422"/><rect x="9" y="8" width="4" height="9" rx="1" fill="#ee8a2f"/><rect x="16" y="3" width="4" height="14" rx="1" fill="#d9432b"/></svg><span class="rlab">Risk</span></button>
+        <button class="btn icon risk" id="btnRead" title="Read: point anywhere on the block for heat, rain and ecosystem (R)" aria-label="Read the values under the pointer"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10" cy="10" r="5.2"/><path d="M10 1.8v3.4M10 14.8v3.4M1.8 10h3.4M14.8 10h3.4"/><circle cx="10" cy="10" r=".9" fill="currentColor" stroke="none"/></svg><span class="rlab">Read</span></button>
         <div class="kinds" id="kindChips"></div>
       </div>
       <div class="canvasWrap">
         <div class="msg" id="msg" aria-live="polite"></div>
+        <div class="readtip hidden" id="readTip" aria-live="polite"></div>
         <!-- The block and its layers are drawn inside one SVG, so elements, arrows and images always line up. -->
         <div class="canvas" id="canvas">
           <svg id="svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Terrain block with your network">
@@ -102,6 +109,8 @@
     </section>
 
     <aside class="right"><div id="inspector"></div></aside>
+    <div class="resizer left" id="rzL" title="Drag to widen or narrow the panel · double-click resets it" aria-hidden="true"></div>
+    <div class="resizer right" id="rzR" title="Drag to widen or narrow the panel · double-click resets it" aria-hidden="true"></div>
   </main>
 
 </div>
@@ -109,6 +118,7 @@
 <!-- Start screen: choose a region from the website, or import one. -->
 <div id="start" class="start hidden">
   <div class="start-in">
+  <div class="st-main">
     <button class="btn st-close hidden" id="startClose" title="Back to the open region">Close</button>
     <h1>Transitions</h1>
     <p class="st-by">ETS 4 · 2026/7 · Michael Weinstock · Dorian Prattes</p>
@@ -132,6 +142,8 @@
       <p class="warn hidden" id="safariNote">Safari deletes a site's data after seven days without a visit. Use Chrome, Edge or Firefox, or press Save after every session.</p>
     </div>
   </div>
+  <aside class="st-map hidden" id="stMap" aria-label="The regions on a map of Europe"></aside>
+  </div>
 </div>
 
 <div id="report" class="report hidden"></div>
@@ -144,12 +156,12 @@
 </div>
 <div id="failed" class="failed hidden" role="alertdialog" aria-live="assertive"></div>
 
-<script src="js/library.js?v=20261208-1230"></script>
-<script src="js/core.js?v=20261208-1230"></script>
-<script src="js/store.js?v=20261208-1230"></script>
-<script src="js/view.js?v=20261208-1230"></script>
-<script src="js/panels.js?v=20261208-1230"></script>
-<script src="js/guide.js?v=20261208-1230"></script>
-<script src="js/main.js?v=20261208-1230"></script>
+<script src="js/library.js?v=20261209-1745"></script>
+<script src="js/core.js?v=20261209-1745"></script>
+<script src="js/store.js?v=20261209-1745"></script>
+<script src="js/view.js?v=20261209-1745"></script>
+<script src="js/panels.js?v=20261209-1745"></script>
+<script src="js/guide.js?v=20261209-1745"></script>
+<script src="js/main.js?v=20261209-1745"></script>
 </body>
 </html>

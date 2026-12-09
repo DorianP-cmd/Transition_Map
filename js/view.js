@@ -630,6 +630,7 @@ function setExploded(on) {
   if (on && !exploded) { tempBefore = SURFACE.map(c => LS[c].on); SURFACE.forEach(c => LS[c].on = true); }        // the stack shows all layers
   if (!on && exploded && tempBefore !== null) { SURFACE.forEach((c, i) => LS[c].on = tempBefore[i]); tempBefore = null; }
   exploded = on;
+  if (on && reading) setReading(false);
   $("#canvas").classList.toggle("hidden", on); $("#canvasEx").classList.toggle("hidden", !on);
   $("#tools").classList.toggle("off", on); $(".legendWrap").classList.toggle("off", on); $("#viewCtl").classList.toggle("hidden", on);
   if (on) { setConnect(false); select(null); }
@@ -652,6 +653,7 @@ function buildLegend() {
 function toolbar() {
   $("#btnIso").classList.toggle("on", !!trace);
   $("#btnRisk").classList.toggle("on", riskView);
+  $("#btnRead").classList.toggle("on", reading);
   $("#kindChips").innerHTML = Object.keys(KINDS).map(k => `<button class="chip ${hiddenKinds.has(k) ? "" : "on"}" data-k="${k}" title="Show or hide ${KINDS[k].label.toLowerCase()}"><i style="background:${KINDS[k].c}">${iconSvg(k, k === "species" ? 13 : 11)}</i>${KINDS[k].label}</button>`).join("");
   $$("#kindChips .chip").forEach(b => b.onclick = () => { const k = b.dataset.k; hiddenKinds.has(k) ? hiddenKinds.delete(k) : hiddenKinds.add(k); toolbar(); render(); });
 }
@@ -661,5 +663,43 @@ function status(msg) {
   const box = $("#msg");
   box.textContent = flash || (linking ? "Drop it on the element it points to"
     : connect ? (connectFrom ? "Now click the element it points to" : "Click the element the relation starts from")
+    : reading ? "Read: point anywhere on the block. R or Esc to stop"
     : riskView ? "Risk = threats × the vulnerability you rate, or inherited from what an element depends on" : "");
+}
+
+/* ---------- Read: what the value sheets hold under the pointer ----------
+   The same numbers as "At this location" under an element, but for any spot: a 3 × 3 pixel average instead of the
+   wider circle an element reads, so a valley floor and the slope beside it read differently. */
+let reading = false;
+function setReading(on) {
+  reading = !!on && !!R && !exploded;
+  $("#canvas").classList.toggle("reading", reading);
+  if (!reading) $("#readTip").classList.add("hidden");
+  toolbar(); status();
+}
+function readingHTML(v) {
+  const sgn = (d, f, u) => (d > 0 ? "+" : d < 0 ? "−" : "±") + f(Math.abs(d)) + u;
+  const row = (lab, arr, f, unit, rel) => {
+    if (!arr) return "";
+    const now = arr[P], d = P ? (rel ? (arr[0] ? (now - arr[0]) / arr[0] * 100 : 0) : now - arr[0]) : null;
+    return `<span>${lab}</span><b>${f(now)}${unit}</b><em>${d == null ? "" : rel ? sgn(d, x => Math.round(x), " %") : sgn(d, x => x.toFixed(1), " °C")}</em>`;
+  };
+  const facts = [v.lc ? esc(v.lc) : "", v.flood ? "valley floor by water" : "", v.elev != null ? Math.round(v.elev) + " m" : ""].filter(Boolean).join(" · ");
+  return `<div class="rt-h">${esc(PER[P])}${P ? " · " + esc(SCN) + " · change since 1981–2010" : " · observed"}</div>
+    <div class="rt-g">${row("Mean temperature", v.t, x => x.toFixed(1), " °C")}${row("Rain per year", v.pa, x => Math.round(x), " mm", true)}${row("Summer rain", v.ps, x => Math.round(x), " mm", true)}</div>
+    ${efgLine(v)}${facts ? `<div class="rt-f">${facts}</div>` : ""}`;
+}
+function showReading(ev) {
+  const tip = $("#readTip"), wrap = tip.parentNode.getBoundingClientRect();
+  if (!Object.keys(VAL).length) tip.innerHTML = `<div class="dimtxt">This region has no value sheets to read.</div>`;
+  else {
+    const q = svgPoint(ev.clientX, ev.clientY), v = sample(q.x, q.y, 1);
+    tip.innerHTML = v ? readingHTML(v) : `<div class="dimtxt">No values here: only the excerpt carries data.</div>`;
+  }
+  tip.classList.remove("hidden");
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = ev.clientX - wrap.left + 18, y = ev.clientY - wrap.top + 18;
+  if (x + w > wrap.width - 6) x = ev.clientX - wrap.left - w - 18;
+  if (y + h > wrap.height - 6) y = ev.clientY - wrap.top - h - 18;
+  tip.style.left = Math.max(6, x) + "px"; tip.style.top = Math.max(6, y) + "px";
 }

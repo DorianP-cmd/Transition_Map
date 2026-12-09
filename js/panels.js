@@ -259,7 +259,7 @@ function buildLayers() {
   };
   const efgLegend = () => {
     const cl = R.efg.filter(c => c.code && (c.share == null || c.share >= 0.3)).sort((x, y) => (y.share || 0) - (x.share || 0));
-    return cl.length ? `<div class="lcleg one">${cl.map(c => `<span title="${esc(c.name)}${c.share != null ? " · " + c.share + " % of the block" : ""}"><i style="background:rgb(${c.color.join(",")})"></i><b>${esc(c.code)}</b>&nbsp;${esc(c.name)}</span>`).join("")}</div>` : "";
+    return cl.length ? `<div class="lcleg one">${cl.map(c => `<span title="${esc(efgName(c.code, c.name))}${c.share != null ? " · " + c.share + " % of the block" : ""}"><i style="background:rgb(${c.color.join(",")})"></i><b>${esc(c.code)}</b>&nbsp;${esc(efgName(c.code, c.name))}</span>`).join("")}</div>` : "";
   };
   const precBox = () => {
     const both = R.layers.prec.some(Boolean) && R.layers.precs.some(Boolean), now = precNow(), sc = now === "precs" ? R.precsScale : R.precScale;
@@ -303,15 +303,23 @@ function buildProgress() {
 function saveQuiet() { const f = refreshChrome; refreshChrome = footer; save(true); refreshChrome = f; }
 
 /* ================= PROPERTIES ================= */
+/* The ecosystem group under a point, with its biome, named as the IUCN typology names them. */
+function efgLine(v) {
+  if (!v || !v.efg || !v.efg.code) return "";
+  const b = biomeOf(v.efg.code);
+  return `<div class="efgline"><i style="background:rgb(${(v.efg.color || [200, 200, 200]).join(",")})"></i><div><b>${esc(v.efg.code)}</b> ${esc(efgName(v.efg.code, v.efg.name))}${b && b.code !== v.efg.code ? `<div class="dimtxt">Biome ${esc(b.code)} · ${esc(b.name)}</div>` : ""}</div></div>`;
+}
 function readoutBox(e) {
   const v = sample(e.x, e.y);
   if (!v) return Object.keys(VAL).length ? `<div class="box"><div class="t">At this location</div><div class="small dimtxt">Place it on the terrain to read the local values.</div></div>` : "";
   const row = (lab, arr, f) => arr ? `<div class="rk">${lab}</div>` + arr.map((x, i) => `<div class="rv ${i === P ? "on" : ""}">${f(x)}</div>`).join("") : "";
   const grid = v.t || v.pa ? `<div class="rgrid"><div></div>${PER.map((p, i) => `<div class="rh ${i === P ? "on" : ""}">${p}</div>`).join("")}
-      ${row("Temperature", v.t, x => x.toFixed(1) + " °C")}${row("Rainfall", v.pa, x => Math.round(x) + " mm")}</div>` : "";
+      ${row("Temperature", v.t, x => x.toFixed(1) + " °C")}${row("Rain per year", v.pa, x => Math.round(x) + " mm")}${row("Summer rain", v.ps, x => Math.round(x) + " mm")}</div>` : "";
   const facts = [v.lc ? esc(v.lc) : "", v.flood ? "valley floor by water" : "", v.elev != null ? `about ${Math.round(v.elev)}&nbsp;m` : ""].filter(Boolean).join(" · ");
+  const eco = efgLine(v);
   return `<div class="box"><div class="t">At this location · ${esc(SCN)}</div>${grid}
-    ${facts ? `<div class="small dimtxt" style="margin-top:7px">${facts}</div>` : ""}</div>`;
+    ${eco ? `<div class="small" style="margin-top:8px"><div class="dimtxt" style="margin-bottom:2px">Ecosystem (IUCN, assigned by rule)</div>${eco}</div>` : ""}
+    ${facts ? `<div class="small dimtxt" style="margin-top:7px">Land cover: ${facts}</div>` : ""}</div>`;
 }
 let ccOpen = null;   // climate check opened or closed by hand (null = open only when something is flagged)
 function climateBox(e) {
@@ -381,7 +389,7 @@ function inspector() {
       <li>Hover an element and drag from one of its dots to another element to connect them. Say why.</li>
       <li>Move the time slider and set what changes.</li>
       <li>Add your intervention and see what it affects.</li></ol>
-      <div class="keys"><div><b>Shift</b>-click or draw a box</div><div>select several</div><div><b>Space</b> + drag</div><div>move the view</div><div><b>Delete</b></div><div>remove what is selected</div><div><b>Ctrl Z</b></div><div>undo</div></div>`;
+      <div class="keys"><div><b>Shift</b>-click or draw a box</div><div>select several</div><div><b>Space</b> + drag</div><div>move the view</div><div><b>Delete</b></div><div>remove what is selected</div><div><b>Ctrl Z</b></div><div>undo</div><div><b>R</b></div><div>read the values under the pointer</div></div>`;
     return;
   }
   if (sel.t === "m") return multiPanel(box);
@@ -558,7 +566,10 @@ function reportHTML() {
     <h2>This block</h2><table class="stack"><tbody>
       <tr><td><b>Region</b></td><td>${esc(R.name)}${R.extent ? " · " + R.extent : ""}</td></tr>
       <tr><td><b>Coordinates</b></td><td>${bb ? `${bb[0].toFixed(3)}–${bb[1].toFixed(3)}° N, ${bb[2].toFixed(3)}–${bb[3].toFixed(3)}° E` : "–"} <span class="dimtxt">· the area GBIF searches for species</span></td></tr>
-      <tr><td><b>Scenario</b></td><td>${esc(SCN)} · ${esc((SCENARIOS.find(x => x.label === SCN) || {}).name || "")}</td></tr></tbody></table>`;
+      <tr><td><b>Scenario</b></td><td>${esc(SCN)} · ${esc((SCENARIOS.find(x => x.label === SCN) || {}).name || "")}</td></tr></tbody></table>
+    <h2>Notes and commentary</h2>
+    <textarea class="rnotes noprint" id="rpNotes" placeholder="Anything the tables don't say: observations, open questions, sources still to find, a commentary on the network as a whole">${esc(S.notes || "")}</textarea>
+    <div class="rnotes-print" id="rpNotesPrint">${S.notes ? esc(S.notes) : `<span class="dimtxt">–</span>`}</div>`;
 }
 const selKey = () => sel && (sel.t === "e" || sel.t === "r") ? sel.id : null;
 /* For the printed report: the block with the network in the last period, and the exploded view, as pictures. The view
@@ -583,7 +594,59 @@ async function reportFigures() {
   }
   return figs;
 }
+/* ---------- feedback before printing ----------
+   A Google Form receives the answers: form is the form's address, fields the entry numbers of its questions (from the
+   form's pre-filled link). Empty form = no feedback step; printing works as before. */
+const FEEDBACK = { form: "", fields: { rating: "", good: "", bad: "", region: "" } };
+const fbKey = "atlas:feedback:sent";
+function askFeedback() {
+  let asked = false;
+  try { asked = !!localStorage.getItem(fbKey) || !!sessionStorage.getItem(fbKey); } catch (_) {}
+  if (!FEEDBACK.form || asked) return Promise.resolve();
+  return new Promise(done => {
+    const o = document.createElement("div");
+    o.className = "fb"; o.id = "feedback";
+    o.innerHTML = `<div class="fb-in" role="dialog" aria-modal="true" aria-labelledby="fbT">
+      <h2 id="fbT">Before you print: how was it?</h2>
+      <p class="dimtxt">Three short questions for Dorian Prattes, who built this tool, so it gets better. Optional: skip, and the report prints straight away.</p>
+      <div class="fb-q">How useful was the tool for your work?</div>
+      <div class="fb-rate" role="radiogroup" aria-label="Rating from 1 to 5">${[1, 2, 3, 4, 5].map(n => `<button type="button" role="radio" aria-checked="false" data-n="${n}">${n}</button>`).join("")}</div>
+      <div class="fb-scale"><span>not useful</span><span>very useful</span></div>
+      <label class="fb-q" for="fbGood">What worked well?</label><textarea id="fbGood" rows="3"></textarea>
+      <label class="fb-q" for="fbBad">What was missing or confusing?</label><textarea id="fbBad" rows="3"></textarea>
+      <div class="fb-row"><span class="fb-msg" id="fbMsg"></span><button class="btn" id="fbSkip">Skip</button><button class="btn dark" id="fbSend">Send and print</button></div></div>`;
+    document.body.appendChild(o);
+    let rating = 0;
+    o.querySelectorAll(".fb-rate button").forEach(bt => bt.onclick = () => {
+      rating = +bt.dataset.n;
+      o.querySelectorAll(".fb-rate button").forEach(x => { const on = +x.dataset.n === rating; x.classList.toggle("on", on); x.setAttribute("aria-checked", on); });
+    });
+    const close = () => { o.remove(); removeEventListener("keydown", key, true); done(); };
+    const key = ev => { if (ev.key === "Escape") { ev.stopPropagation(); skip(); } };
+    const skip = () => { try { sessionStorage.setItem(fbKey, "1"); } catch (_) {} close(); };
+    addEventListener("keydown", key, true);
+    $("#fbSkip").onclick = skip;
+    $("#fbSend").onclick = async () => {
+      const good = $("#fbGood").value.trim(), bad = $("#fbBad").value.trim();
+      if (!rating && !good && !bad) return skip();
+      const f = FEEDBACK.fields, body = new URLSearchParams();
+      if (f.rating && rating) body.append(f.rating, String(rating));
+      if (f.good) body.append(f.good, good);
+      if (f.bad) body.append(f.bad, bad);
+      if (f.region) body.append(f.region, (R ? R.name : "") + (window.ATLAS_V ? " · " + window.ATLAS_V : ""));
+      $("#fbSend").disabled = true; $("#fbMsg").textContent = "Sending…";
+      try {
+        await fetch(FEEDBACK.form.replace(/\/(viewform|edit)[^/]*$/, "") + "/formResponse", { method: "POST", mode: "no-cors", body });
+        try { localStorage.setItem(fbKey, new Date().toISOString()); } catch (_) {}
+        $("#fbMsg").textContent = "Sent, thank you.";
+        setTimeout(close, 500);
+      } catch (_) { $("#fbMsg").textContent = "Could not send (offline?). Printing anyway."; setTimeout(close, 1200); }
+    };
+    setTimeout(() => o.querySelector(".fb-rate button").focus(), 30);
+  });
+}
 async function printReport() {
+  await askFeedback();
   const b = $("#rpPrint"); b.disabled = true; b.textContent = "Preparing the pictures…";
   try {
     const figs = await reportFigures(), box = $("#rpFigs");
@@ -601,6 +664,9 @@ function openReport() {
     $("#rpClose").onclick = () => o.classList.add("hidden");
     $("#rpPrint").onclick = printReport;
     $("#rpAuthor").oninput = ev => { S.author = ev.target.value; saveQuiet(); };
+    const notes = $("#rpNotes"), grow = () => { notes.style.height = "auto"; notes.style.height = Math.max(120, notes.scrollHeight + 2) + "px"; };
+    notes.oninput = () => { S.notes = notes.value; $("#rpNotesPrint").textContent = notes.value || "–"; grow(); saveQuiet(); };
+    requestAnimationFrame(grow);
     $$("#report .rsel").forEach(s => s.onchange = () => {
       const f = s.dataset.f, i = +s.dataset.i, v = s.value;
       if (s.dataset.r) {

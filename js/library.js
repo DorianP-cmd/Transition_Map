@@ -73,20 +73,20 @@ const EFG_BIOMES = [
     ["T2.5", "Temperate pyric humid forests"],
     ["T2.6", "Temperate pyric sclerophyll forests and woodlands"] ] },
   { code: "T3", realm: "T", name: "Shrublands and shrubby woodlands", groups: [
-    ["T3.2", "Seasonally dry temperate heaths and shrublands"],
+    ["T3.2", "Seasonally dry temperate heath and shrublands"],
     ["T3.3", "Cool temperate heathlands"],
-    ["T3.4", "Rocky pavements, lava flows and screes"] ] },
+    ["T3.4", "Young rocky pavements, lava flows and screes"] ] },
   { code: "T4", realm: "T", name: "Savannas and grasslands", groups: [
     ["T4.4", "Temperate woodlands"],
     ["T4.5", "Temperate subhumid grasslands"] ] },
   { code: "T5", realm: "T", name: "Deserts and semi-deserts", groups: [
-    ["T5.1", "Semi-desert steppes"] ] },
-  { code: "T6", realm: "T", name: "Polar-alpine", groups: [
+    ["T5.1", "Semi-desert steppe"] ] },
+  { code: "T6", realm: "T", name: "Polar/alpine (cryogenic)", groups: [
     ["T6.1", "Ice sheets, glaciers and perennial snowfields"],
-    ["T6.2", "Polar alpine rocky outcrops"],
+    ["T6.2", "Polar/alpine cliffs, screes, outcrops and lava flows"],
     ["T6.3", "Polar tundra and deserts"],
     ["T6.4", "Temperate alpine grasslands and shrublands"] ] },
-  { code: "T7", realm: "T", name: "Intensive land-use systems", groups: [
+  { code: "T7", realm: "T", name: "Intensive land-use", groups: [
     ["T7.1", "Annual croplands"],
     ["T7.2", "Sown pastures and fields"],
     ["T7.3", "Plantations"],
@@ -98,43 +98,62 @@ const EFG_BIOMES = [
     ["F1.3", "Freeze-thaw rivers and streams"],
     ["F1.4", "Seasonal upland streams"],
     ["F1.5", "Seasonal lowland rivers"],
+    ["F1.6", "Episodic arid rivers"],
     ["F1.7", "Large lowland rivers"] ] },
   { code: "F2", realm: "F", name: "Lakes", groups: [
     ["F2.1", "Large permanent freshwater lakes"],
     ["F2.2", "Small permanent freshwater lakes"],
     ["F2.3", "Seasonal freshwater lakes"],
-    ["F2.4", "Freeze-thaw freshwater lakes"] ] },
-  { code: "F3", realm: "F", name: "Artificial fresh waters", groups: [
+    ["F2.4", "Freeze-thaw freshwater lakes"],
+    ["F2.5", "Ephemeral freshwater lakes"],
+    ["F2.6", "Permanent salt and soda lakes"],
+    ["F2.7", "Ephemeral salt lakes"] ] },
+  { code: "F3", realm: "F", name: "Artificial wetlands", groups: [
     ["F3.1", "Large reservoirs"],
     ["F3.2", "Constructed lacustrine wetlands"],
+    ["F3.3", "Rice paddies"],
+    ["F3.4", "Freshwater aquafarms"],
     ["F3.5", "Canals, ditches and drains"] ] },
   { code: "TF1", realm: "TF", name: "Palustrine wetlands", groups: [
-    ["TF1.2", "Subtropical-temperate forested wetlands"],
+    ["TF1.2", "Subtropical/temperate forested wetlands"],
     ["TF1.3", "Permanent marshes"],
     ["TF1.4", "Seasonal floodplain marshes"],
     ["TF1.6", "Boreal, temperate and montane peat bogs"],
     ["TF1.7", "Boreal and temperate fens"] ] },
   { code: "SF1", realm: "SF", name: "Subterranean freshwaters", groups: [
+    ["SF1.1", "Underground streams and pools"],
     ["SF1.2", "Groundwater ecosystems"] ] },
-  { code: "MT", realm: "MT", name: "Shorelines and supralittoral coasts", groups: [
+  { code: "MT1", realm: "MT", name: "Shorelines", groups: [
     ["MT1.1", "Rocky shorelines"],
     ["MT1.2", "Muddy shorelines"],
     ["MT1.3", "Sandy shorelines"],
+    ["MT1.4", "Boulder and cobble shores"] ] },
+  { code: "MT2", realm: "MT", name: "Supralittoral coastal", groups: [
     ["MT2.1", "Coastal shrublands and grasslands"],
+    ["MT2.2", "Large seabird and pinniped colonies"] ] },
+  { code: "MT3", realm: "MT", name: "Anthropogenic shorelines", groups: [
     ["MT3.1", "Artificial shorelines"] ] },
-  { code: "MFT1", realm: "MFT", name: "Brackish tidal systems", groups: [
+  { code: "MFT1", realm: "MFT", name: "Brackish tidal", groups: [
     ["MFT1.1", "Coastal river deltas"],
     ["MFT1.3", "Coastal saltmarshes and reedbeds"] ] },
   { code: "FM1", realm: "FM", name: "Semi-confined transitional waters", groups: [
+    ["FM1.1", "Deepwater coastal inlets"],
     ["FM1.2", "Permanently open riverine estuaries and bays"],
     ["FM1.3", "Intermittently closed and open lakes and lagoons"] ] },
   { code: "M1", realm: "M", name: "Marine shelf", groups: [
     ["M1.1", "Seagrass meadows"],
     ["M1.2", "Kelp forests"],
-    ["M1.7", "Subtidal sand beds"] ] }
+    ["M1.4", "Shellfish beds and reefs"],
+    ["M1.6", "Subtidal rocky reefs"],
+    ["M1.7", "Subtidal sand beds"],
+    ["M1.8", "Subtidal mud plains"],
+    ["M1.10", "Rhodolith/Maërl beds"] ] }
 ];
-const EFGS = {};
-for (const b of EFG_BIOMES) for (const g of b.groups) EFGS[g[0]] = { name: g[1], realm: b.realm, biome: b.code };
+const EFGS = {}, BIOME_NAME = {};
+for (const b of EFG_BIOMES) { BIOME_NAME[b.code] = b.name; for (const g of b.groups) EFGS[g[0]] = { name: g[1], realm: b.realm, biome: b.code }; }
+/* A code from a region package, named as the typology names it: the package may come from an older generator. */
+const efgName = (code, fallback) => (EFGS[code] && EFGS[code].name) || (BIOME_NAME[code] ? BIOME_NAME[code] + " (biome)" : fallback || code);
+const biomeOf = code => { const b = EFGS[code] ? EFGS[code].biome : BIOME_NAME[code] ? code : null; return b ? { code: b, name: BIOME_NAME[b] } : null; };
 
 /* ---------- hazards and drivers, grouped by the five IUCN driver classes ----------
    regional: true = a climate signal no single intervention can reduce. */
