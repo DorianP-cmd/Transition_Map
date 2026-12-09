@@ -530,13 +530,11 @@ async function importFrom(list) {
 
 /* ---------- intro: the title page, for a moment ---------- */
 function intro() {
-  const o = $("#intro"), img = o.querySelector("img");
+  const o = $("#intro");
   let gone = false;
   const out = () => { if (gone) return; gone = true; o.classList.add("out"); setTimeout(() => o.remove(), 800); removeEventListener("keydown", out, true); };
   o.addEventListener("pointerdown", out); addEventListener("keydown", out, true);
-  const go = () => setTimeout(out, 1900);
-  img.complete ? go() : (img.onload = go, img.onerror = out);
-  setTimeout(out, 5000);
+  setTimeout(out, 1800);
 }
 
 /* ---------- start ---------- */

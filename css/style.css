@@ -436,7 +436,11 @@ svg.panning,svg.panning .node{cursor:grabbing}
 
 /* ---------- intro: the title page while the tool starts ---------- */
 .intro{position:fixed;inset:0;z-index:100;background:#fff;display:flex;align-items:center;justify-content:center;transition:opacity .7s ease,filter .7s ease;cursor:pointer}
-.intro img{width:100%;height:100%;object-fit:cover;object-position:center}
+.intro-in{text-align:center;animation:introIn .6s ease both}
+.intro-t{font-size:clamp(40px,6vw,72px);font-weight:650;letter-spacing:-.02em;color:#161616;line-height:1}
+.intro-s{margin-top:18px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#8a8a85}
+.intro-n{margin-top:8px;font-size:16px;color:#3a3a37}
+@keyframes introIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .intro.out{opacity:0;filter:blur(14px);pointer-events:none}
 
 /* ---------- failed state ---------- */
@@ -459,7 +463,7 @@ svg.panning,svg.panning .node{cursor:grabbing}
 @keyframes fsGlitch{0%{transform:translate(-3px,1px)}20%{transform:translate(4px,-2px)}40%{transform:translate(-1px,2px)}60%{transform:translate(2px,0)}80%{transform:translate(-4px,-1px)}}
 @keyframes fsBlink{50%{opacity:0}}
 @media (max-width:980px){.tslider{width:240px}}
-@media (max-aspect-ratio:4/3){.intro img{object-fit:contain}}
+
 
 
 /* =================== version 5 =================== */
