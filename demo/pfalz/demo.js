@@ -1,6 +1,6 @@
 /* Pfalz demo: example report. */
 window.ATLAS_DEMO = {
- "version": 5,
+ "version": 6,
  "author": "",
  "scenario": "SSP3-7.0",
  "custom": {
@@ -53,7 +53,7 @@ window.ATLAS_DEMO = {
      "v": "ps",
      "op": "below",
      "lim": 220,
-     "src": "Example limit for the demo: replace it with one from the literature on beech and drought."
+     "src": "Illustrative value for this demo, not taken from a study."
     }
    ]
   },
