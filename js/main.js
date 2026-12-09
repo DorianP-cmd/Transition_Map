@@ -462,10 +462,8 @@ async function drawStartMap(hosted, recs) {
       <circle class="hit" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="26"/>
       <text x="${(cx + (right ? 22 : -22)).toFixed(1)}" y="${(cy + 6).toFixed(1)}" text-anchor="${right ? "start" : "end"}">${esc(it.kind === "demo" ? short + " · demo" : short)}</text></g>`;
   }).join("");
-  box.innerHTML = `<div class="st-h">The regions on a map</div>
-    <svg viewBox="0 0 ${E.w} ${E.h}" role="img" aria-label="Map of Europe with the regions"><path class="eu-grat" d="${E.grat}"/><path class="eu-land" d="${E.land}"/><path class="eu-lake" d="${E.lakes}"/><path class="eu-border" d="${E.borders}"/><g class="eu-regions">${shapes}</g></svg>
-    <div class="st-mapnote" id="stMapNote">${mapItems.length > 1 ? "Point at a region to find it; click to open it." : "The regions appear here as they are put on the website."}</div>
-    <div class="st-credit">Map: Natural Earth</div>`;
+  box.innerHTML = `<svg viewBox="0 0 ${E.w} ${E.h}" role="img" aria-label="Map of Europe with the regions"><path class="eu-grat" d="${E.grat}"/><path class="eu-land" d="${E.land}"/><path class="eu-lake" d="${E.lakes}"/><path class="eu-border" d="${E.borders}"/><g class="eu-regions">${shapes}</g></svg>
+`;
   box.classList.remove("hidden"); $("#start").classList.add("withmap");
   $$("#stMap .mr").forEach(g => {
     const id = g.dataset.id, it = mapItems.find(i => i.id === id);
@@ -482,8 +480,6 @@ function mapLight(id, on) {
   if (g) { g.classList.toggle("hl", on); if (on) g.parentNode.appendChild(g); }
   $$(`#hosted .st-open[data-id="${CSS.escape(id)}"], #stored .st-row[data-id="${CSS.escape(id)}"]`).forEach(el => el.classList.toggle("hl", on));
   if (id === "demo") $("#startDemo").classList.toggle("hl", on);
-  const it = mapItems.find(i => i.id === id), note = $("#stMapNote");
-  if (note && it) note.textContent = on ? it.name + (it.kind === "demo" ? " · the demo" : "") : (mapItems.length > 1 ? "Point at a region to find it; click to open it." : "The regions appear here as they are put on the website.");
 }
 
 /* ---------- start screen ---------- */
