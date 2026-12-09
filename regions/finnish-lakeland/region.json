@@ -678,9 +678,11 @@
   "hydrology": "Drainage lines modelled from the terrain model (catchments larger than 12 km²). Lakes and sea: land cover.",
   "temperature": "CHELSA V2.1 climatologies (Karger et al.), about 1 km. 1981–2010 observed; 2041–2070 and 2071–2100 SSP3-7.0, mean of 5 CMIP6 models (GFDL-ESM4, IPSL-CM6A-LR, MPI-ESM1-2-HR, MRI-ESM2-0, UKESM1-0-LL). The same models also give SSP1-2.6 and SSP5-8.5, chosen in the tool.",
   "precipitation": "CHELSA V2.1 climatologies (Karger et al.), about 1 km. 1981–2010 observed; 2041–2070 and 2071–2100 SSP3-7.0, mean of 5 CMIP6 models (GFDL-ESM4, IPSL-CM6A-LR, MPI-ESM1-2-HR, MRI-ESM2-0, UKESM1-0-LL). The same models also give SSP1-2.6 and SSP5-8.5, chosen in the tool.",
-  "terrain": "Hill-shaded quick render of GEDTM30 v1.2 bare-earth terrain model, 30 m (OpenLandMap / OpenGeoHub)",
+  "terrain": "Blender render (Cycles, orthographic) of GEDTM30 v1.2 bare-earth terrain model, 30 m (OpenLandMap / OpenGeoHub).",
   "readout": "Values under the element: CHELSA V2.1, for the scenario chosen in the tool; land cover and elevation from the layers above.",
-  "ecosystems": "IUCN Global Ecosystem Typology functional groups, assigned by rule from land cover, mean temperature, valley floors and rivers. Assigned, not mapped: check them against the ground."
+  "ecosystems": "IUCN Global Ecosystem Typology functional groups, assigned by rule from land cover, mean temperature, valley floors and rivers. Assigned, not mapped: check them against the ground.",
+  "landscape": "Blender render of the land cover (ESA WorldCover 2021) on the terrain.",
+  "context": "Blender render of the surrounding terrain (the same clay and light as the excerpt)."
  },
  "warnings": [
   "Rivers from OpenStreetMap not available, drainage lines are modelled from the terrain instead."
@@ -4319,5 +4321,8 @@
  "fade": {
   "file": "layer_fade.png",
   "km": 6.0
- }
+ },
+ "terrain_render": "blender",
+ "landscape_render": "blender",
+ "context_render": "blender"
 }
