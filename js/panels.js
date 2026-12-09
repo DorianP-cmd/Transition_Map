@@ -500,7 +500,10 @@ function footer() {
 /* ================= DATA AND REFERENCES: every source and note, in one place ================= */
 function openSources() {
   const o = $("#report"), src = R.sources, b = R.bbox, cam = R.camera || {};
-  const row = (k, v) => v ? `<tr><td><b>${k}</b></td><td>${esc(v)}</td></tr>` : "";
+  /* notes numbered as in Chicago style: a superscript number in the text, the full reference under the same number below */
+  const fn = (...n) => `<sup class="fn">${n.map(i => `<a href="#ref${i}">${i}</a>`).join(",")}</sup>`;
+  const row = (k, v, ...n) => v ? `<tr><td><b>${k}</b></td><td>${esc(v)}${n.length ? fn(...n) : ""}</td></tr>` : "";
+  const lcText = lcSource(src.landcover), lcN = /WorldCover/.test(lcText) ? (/^CORINE/.test(lcText) ? [2, 3] : [3]) : [2];
   o.innerHTML = `<div class="rp"><div class="rp-head"><div><h1>Data and references</h1><div class="rp-sub">${esc(R.name)}${R.extent ? " · " + R.extent : ""}</div></div>
       <div class="row noprint"><button class="btn dark" id="rpClose">Close</button></div></div>
     ${R.sample ? `<p class="note">The climate values of this block are sample data.</p>` : ""}
@@ -510,20 +513,22 @@ function openSources() {
       ${row("Scenarios", R.scenarioLabels.map(l => l + " (" + SCENARIOS.find(x => x.label === l).name + ")").join(", "))}
       ${row("Package made", R.generated)}</tbody></table>
     <h2>Layers</h2><table class="stack"><tbody>
-      ${row("Terrain", src.base)}${hasLayer("efg") ? row("Ecosystems", `Data: ${lcSource(src.landcover).replace(/\.$/, "")}; mean temperature and summer rain from CHELSA V2.1; valley floors and rivers from the terrain. Classification: IUCN Global Ecosystem Typology functional groups, assigned to the data by rule, not taken from a mapped product, so check them against the ground.`) : ""}${row("Vegetation", lcSource(src.landcover))}${row("Temperature", src.temp)}${hasLayer("prec") ? row("Precipitation", src.prec) : ""}${row("Hydrology", src.hydro)}
-      ${row("Species", (R.species ? R.species.source + " Fetched " + (R.species.fetched || "") + ". " : "Live query of GBIF occurrence records inside the block. ") + "Most-recorded species first; records show where people looked, not everything that lives here.")}
-      ${row("Values under an element", src.readout)}</tbody></table>
-    <p class="note">Temperature and precipitation are 30-year averages: 1981–2010 observed, 2041–2070 and 2071–2100 projected under the chosen IPCC scenario. Between two periods the time slider blends the maps for the eye; the values and the network always belong to one of the three periods. Yearly precipitation changes little in most of Europe; the warmest quarter (“Summer”) changes more. Change in vegetation, water, species and human systems is argued in the network, with its evidence marked as observed, projected, inferred or proposed. Climate ranges of the ecosystem groups are rough defaults and should be replaced with sourced values.</p>
+      ${row("Terrain", src.base, 1)}${hasLayer("efg") ? `<tr><td><b>Ecosystems</b></td><td>Data: ${esc(lcText.replace(/\.$/, ""))}${fn(...lcN)}; mean temperature and summer rain from CHELSA V2.1${fn(4)}; valley floors and rivers from the terrain. Classification: IUCN Global Ecosystem Typology functional groups${fn(5, 6)}, assigned to the data by rule, not taken from a mapped product, so check them against the ground.</td></tr>` : ""}${row("Vegetation", lcText, ...lcN)}${row("Temperature", src.temp, 4, 7)}${hasLayer("prec") ? row("Precipitation", src.prec, 4, 7) : ""}${row("Hydrology", src.hydro, 8)}
+      ${row("Species", (R.species ? R.species.source + " Fetched " + (R.species.fetched || "") + ". " : "Live query of GBIF occurrence records inside the block. ") + "Most-recorded species first; records show where people looked, not everything that lives here.", 9)}
+      ${row("Values under an element", src.readout, 4)}</tbody></table>
+    <p class="note">Temperature and precipitation are 30-year averages: 1981–2010 observed, 2041–2070 and 2071–2100 projected under the chosen IPCC scenario.${fn(7)} Between two periods the time slider blends the maps for the eye; the values and the network always belong to one of the three periods. Yearly precipitation changes little in most of Europe; the warmest quarter (“Summer”) changes more. Change in vegetation, water, species and human systems is argued in the network, with its evidence marked as observed, projected, inferred or proposed. Climate ranges of the ecosystem groups are rough defaults and should be replaced with sourced values.</p>
     ${R.warnings.length ? `<h2>Notes from the generator</h2><ul>${R.warnings.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
-    <h2>References</h2><ul class="refs">
-      <li>IPCC (2021). Climate Change 2021: The Physical Science Basis. Sixth Assessment Report, Working Group I. Shared Socioeconomic Pathways SSP1-2.6, SSP3-7.0 and SSP5-8.5.</li>
-      <li>Keith, D. A., Ferrer-Paris, J. R., Nicholson, E. and Kingsford, R. T. (eds.) (2020). The IUCN Global Ecosystem Typology 2.0: Descriptive profiles for biomes and ecosystem functional groups. IUCN, Gland. Codes and names of the functional groups follow this report.</li>
-      <li>Keith, D. A. et al. (2022). A function-based typology for Earth’s ecosystems. Nature 610, 513–518.</li>
-      <li>Karger, D. N. et al. (2017). Climatologies at high resolution for the Earth’s land surface areas. Scientific Data 4, 170122. CHELSA V2.1.</li>
-      <li>European Environment Agency (EEA), Copernicus Land Monitoring Service (2018). CORINE Land Cover 2018, 100 m. Land cover inside Europe.</li>
-      <li>Zanaga, D. et al. (2022). ESA WorldCover 10 m 2021 v200. European Space Agency. doi:10.5281/zenodo.7254221. Land cover outside Europe, or when the EEA server does not answer.</li>
-      <li>GBIF.org, Global Biodiversity Information Facility: occurrence records. IUCN Red List categories as reported by GBIF.</li>
-    </ul></div>`;
+    <h2>References</h2><ol class="refs">
+      <li id="ref1">OpenGeoHub. <i>GEDTM30 v1.2: Global Ensemble Digital Terrain Model, 30 m.</i> OpenLandMap. Bare-earth terrain of the block and its surroundings.</li>
+      <li id="ref2">European Environment Agency. <i>CORINE Land Cover 2018.</i> Copernicus Land Monitoring Service, 2018. 100 m. Land cover inside Europe.</li>
+      <li id="ref3">Zanaga, Daniele, et al. <i>ESA WorldCover 10 m 2021 v200.</i> European Space Agency, 2022. https://doi.org/10.5281/zenodo.7254221. Land cover outside Europe, or while the EEA server does not answer.</li>
+      <li id="ref4">Karger, Dirk N., et al. “Climatologies at High Resolution for the Earth’s Land Surface Areas.” <i>Scientific Data</i> 4 (2017): 170122. CHELSA V2.1.</li>
+      <li id="ref5">Keith, David A., José R. Ferrer-Paris, Emily Nicholson, and Richard T. Kingsford, eds. <i>The IUCN Global Ecosystem Typology 2.0: Descriptive Profiles for Biomes and Ecosystem Functional Groups.</i> Gland: IUCN, 2020.</li>
+      <li id="ref6">Keith, David A., et al. “A Function-Based Typology for Earth’s Ecosystems.” <i>Nature</i> 610 (2022): 513–18. Codes and names of the functional groups follow version 2.1.</li>
+      <li id="ref7">IPCC. <i>Climate Change 2021: The Physical Science Basis.</i> Contribution of Working Group I to the Sixth Assessment Report. Cambridge: Cambridge University Press, 2021. Scenarios SSP1-2.6, SSP3-7.0 and SSP5-8.5.</li>
+      <li id="ref8">OpenStreetMap contributors. <i>OpenStreetMap.</i> Open Database License (ODbL). Rivers and canals.</li>
+      <li id="ref9">GBIF.org. <i>Global Biodiversity Information Facility:</i> occurrence records. IUCN Red List categories as reported by GBIF.</li>
+    </ol></div>`;
   o.classList.remove("hidden");
   $("#rpClose").onclick = () => o.classList.add("hidden");
 }

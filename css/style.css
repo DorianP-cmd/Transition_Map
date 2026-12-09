@@ -708,3 +708,9 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 #startDemo.hl{text-decoration-thickness:2px}
 @media (max-width:1020px){.start.withmap .start-in{grid-template-columns:1fr;gap:26px}.st-map{position:static;max-width:560px}}
 @media (prefers-reduced-motion:reduce){.mr.hl .ping{animation:none}}
+sup.fn{font-size:.68em;line-height:0;margin-left:1px;color:var(--ink3)}
+sup.fn a{color:inherit;text-decoration:none}
+sup.fn a:hover{color:var(--ink);text-decoration:underline}
+ol.refs{padding-left:22px}
+ol.refs li{margin-bottom:6px}
+ol.refs li:target{background:#f3f3ef}
