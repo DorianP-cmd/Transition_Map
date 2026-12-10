@@ -487,8 +487,11 @@ async function drawStartMap(hosted, recs) {
   await Promise.all(items.filter(i => !i.bbox && i.kind === "hosted").map(async i => {
     try { const m = await (await fetch(`regions/${encodeURIComponent(i.id)}/region.json`, { cache: "no-store" })).json(); if (Array.isArray(m.bbox)) i.bbox = m.bbox.map(Number); } catch (_) {}
   }));
-  mapItems = items.filter(i => i.bbox && i.bbox.every(n => isFinite(n)));
-  const E = window.EUROPE, cur = R ? (R.demo ? "demo" : R.id) : null;
+  const E = window.EUROPE;
+  /* regions outside the map of Europe (Escazú, for example) are in the list only */
+  const onMap = b => { const p = euProj((b[2] + b[3]) / 2, (b[0] + b[1]) / 2); return p[0] >= 0 && p[0] <= E.w && p[1] >= 0 && p[1] <= E.h; };
+  mapItems = items.filter(i => i.bbox && i.bbox.every(n => isFinite(n)) && onMap(i.bbox));
+  const cur = R ? (R.demo ? "demo" : R.id) : null;
   const shapes = mapItems.map((it, k) => {
     const [la0, la1, lo0, lo1] = it.bbox, pts = [[lo0, la0], [lo1, la0], [lo1, la1], [lo0, la1]].map(p => euProj(p[0], p[1]));
     const cx = pts.reduce((s, p) => s + p[0], 0) / 4, cy = pts.reduce((s, p) => s + p[1], 0) / 4, right = cx < E.w * 0.72;
