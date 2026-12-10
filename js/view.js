@@ -77,8 +77,8 @@ function buildMarkers() {
 
 /* ---------- geometry ---------- */
 /* Short labels keep the block visible when it is drawn small; the selected element always shows its full name. */
-let namesMode = null;                                  // null = decide from the room there is: full names on a large block or when zoomed in
-const fullNames = () => namesMode === null ? U / ESIZE / unit0() <= 1.2 : namesMode;
+let namesMode = null;                                  // null = decide from the room there is: full names when the whole block is drawn large; zooming does not change it
+const fullNames = () => namesMode === null ? U * Z / ESIZE / unit0() <= 1.2 : namesMode;
 const isOne = e => !!(sel && sel.t === "e" && sel.id === e.id);
 const isFull = e => fullNames() || isOne(e);
 const clip = (t, n) => t.length > n ? t.slice(0, n - 1) + "…" : t;
