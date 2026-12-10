@@ -929,7 +929,11 @@ body.map-tool .stage>.kinds{display:none}
   .stage>.tools>*{pointer-events:auto}
   .stage>.tools .btn:not(.on){background:rgba(255,255,255,.7)}
   .stage>.tools .btn:not(.on):hover{background:rgba(255,255,255,.92)}
-  .canvasWrap>.msg{top:52px}   /* under the ribbon, not behind it */
+  /* what sits at the top of the block starts under the ribbon; --rib is the ribbon's height, measured (it wraps on narrow screens) */
+  .canvasWrap>.msg{top:calc(var(--rib,50px) + 2px)}
+  .cmp-seg{top:calc(var(--rib,50px) + 30px)}
+  .cmp-pill2{top:calc(var(--rib,50px) + 76px)}
+  .sea-card{top:calc(var(--rib,50px) + 8px)}
 }
 /* guide pages with a wide picture: the text keeps its height and the picture takes what is left, so they never overlap */
 .gd-page:has(.gd-pic.wide){display:flex;flex-direction:column;align-items:stretch;overflow:hidden}

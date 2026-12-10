@@ -645,7 +645,7 @@ async function boot() {
   $("#btnIsoT").onclick = () => setIso(!isoOn);
   $("#btnSea").onclick = () => setSea(!seaOn);
   $("#btnLoops").onclick = () => setLoops(!loopView);
-  wireMode();
+  wireMode(); watchRibbon();
   $("#btnWide").onclick = () => { const on = $("main").classList.toggle("wide"); $("#btnWide").title = on ? "Show the library" : "Hide the library"; render(); };
   $("#spread").oninput = ev => setSpread(+ev.target.value / 100);
 

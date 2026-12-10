@@ -761,13 +761,14 @@ function movable(card) {
     if (!h || ev.target.closest("button, input, select, a") || ev.button !== 0) return;
     ev.preventDefault();
     const wrap = card.parentNode.getBoundingClientRect(), r0 = card.getBoundingClientRect(), x0 = ev.clientX, y0 = ev.clientY;
+    const rib = parseFloat(getComputedStyle(card.parentNode).getPropertyValue("--rib")) || 0;   // not under the ribbon
     card.style.right = "auto"; card.style.bottom = "auto";
     card.style.left = (r0.left - wrap.left) + "px"; card.style.top = (r0.top - wrap.top) + "px";
     card.classList.add("moving");
     const mv = m => {
       const w = card.offsetWidth, hh = card.offsetHeight;
       card.style.left = Math.max(4, Math.min(wrap.width - w - 4, r0.left - wrap.left + m.clientX - x0)) + "px";
-      card.style.top = Math.max(4, Math.min(wrap.height - Math.min(hh, 60), r0.top - wrap.top + m.clientY - y0)) + "px";
+      card.style.top = Math.max(rib + 4, Math.min(wrap.height - Math.min(hh, 60), r0.top - wrap.top + m.clientY - y0)) + "px";
     };
     const up = () => { document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); card.classList.remove("moving"); };
     document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up);

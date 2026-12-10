@@ -737,3 +737,15 @@ function showReading(ev) {
   if (y + h > wrap.height - 6) y = ev.clientY - wrap.top - h - 18;
   tip.style.left = Math.max(6, x) + "px"; tip.style.top = Math.max(6, y) + "px";
 }
+
+/* On wide screens the tool ribbon floats over the block. Its height goes to --rib, so what sits at the top of the block
+   (the hint line, the compare controls, the sea-level card) starts below it, also when the ribbon wraps onto two lines. */
+function watchRibbon() {
+  const t = $("#tools"), w = $(".canvasWrap");
+  if (!t || !w || w.dataset.rib) return;
+  w.dataset.rib = "1";
+  const set = () => w.style.setProperty("--rib", (getComputedStyle(t).position === "absolute" ? Math.ceil(t.getBoundingClientRect().height) : 0) + "px");
+  set();
+  if (window.ResizeObserver) new ResizeObserver(set).observe(t);
+  window.addEventListener("resize", set);
+}
