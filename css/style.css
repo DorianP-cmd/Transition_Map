@@ -923,3 +923,10 @@ body.map-tool .stage>.kinds{display:none}
 .tw-bu{cursor:pointer;margin-top:2px}
 .tw-bu input{margin:0}
 .layer .top input[type=checkbox]{flex:none}
+/* the tool ribbon floats over the block, like the element buttons and the zoom box, so a zoomed-in block runs under it */
+@media (min-width:981px){
+  .stage>.tools{position:absolute;top:0;left:0;right:0;z-index:4;background:transparent;pointer-events:none}
+  .stage>.tools>*{pointer-events:auto}
+  .stage>.tools .btn:not(.on){background:rgba(255,255,255,.7)}
+  .stage>.tools .btn:not(.on):hover{background:rgba(255,255,255,.92)}
+}
