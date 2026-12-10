@@ -721,7 +721,7 @@ async function boot() {
     if (mod && k === "a" && !exploded) { ev.preventDefault(); setMulti(S.entities.filter(kindShown).map(e => e.id)); return; }
     if (ev.key === "Escape") { if (!$("#report").classList.contains("hidden")) return $("#report").classList.add("hidden"); if (reading) return setReading(false); setConnect(false); msel.clear(); select(null); }
     else if (k === "c" && !mod) setConnect(!connect);
-    else if (k === "r" && !mod && !exploded) setReading(!reading);
+    else if (k === "r" && !mod && !exploded && ADV) setReading(!reading);
     else if (ev.key === "1" || ev.key === "2" || ev.key === "3") { togglePlay(false); setPeriod(+ev.key - 1); }
     else if (!exploded && (ev.key === "+" || ev.key === "=")) zoomTo(Z * 1.5);
     else if (!exploded && ev.key === "-") zoomTo(Z / 1.5);

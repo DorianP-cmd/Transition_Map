@@ -1,6 +1,6 @@
 /* Transitions Atlas — Basic and Advanced.
-   Advanced adds five tools: thresholds on an element, compare, isotherm, sea level and feedback loops.
-   The settlements layer belongs to Basic; it lives here with what it shares with them. */
+   Advanced adds Read, the settlements and grid layers, and five tools: thresholds on an element, compare, isotherm,
+   sea level and feedback loops. The settlements layer lives here with what it shares with them. */
 
 /* ================= THE SWITCH ================= */
 const MODE_KEY = "atlas:v3:mode";
@@ -17,14 +17,17 @@ function setMode(adv) {
   try { localStorage.setItem(MODE_KEY, ADV ? "advanced" : "basic"); } catch (_) {}
   markMode();
   if (!ADV) { cmpOn = isoOn = seaOn = loopView = false; loopFocus = null; }
-  if (R) { applyAdvanced(); render(); inspector(); toolbar(); }
+  if (R) {
+    if (!ADV) { if (reading) setReading(false); if (sel && sel.t === "town") sel = null; }
+    buildLayers(); applyLayers(); inspector(); toolbar();
+  }
 }
 function wireMode() {
   markMode();
   const sel = $("#modeSel");
   if (sel) sel.onchange = () => {
     setMode(sel.value === "adv"); sel.blur();
-    status(ADV ? "Advanced: thresholds, compare, isotherm, sea level and loops" : "Basic");
+    status(ADV ? "Advanced: read, settlements, thresholds, compare, isotherm, sea level and loops" : "Basic");
   };
 }
 /* A new region: nothing of the last one is kept. */

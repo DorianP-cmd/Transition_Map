@@ -17,7 +17,7 @@ const hiddenKinds = new Set();           // kinds switched off in the toolbar
 const filt = { type: null, status: null };   // legend filters
 const LS = {                             // layer switches and opacity (not saved with the report)
   efg: { on: true, op: 0.8 }, landcover: { on: false, op: 0.8 }, temp: { on: false, op: 0.8 }, prec: { on: false, op: 0.8 },
-  hydro: { on: true, op: 0.9 }, grid: { on: true, op: 0.4 }, network: { on: true, op: 1 }, base: { on: true, op: 1, mode: "clay" },
+  hydro: { on: true, op: 0.9 }, grid: { on: true, op: 0.3 }, network: { on: true, op: 1 }, base: { on: true, op: 1, mode: "clay" },
   towns: { on: false, op: 1 }
 };
 

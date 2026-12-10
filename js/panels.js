@@ -403,7 +403,7 @@ function inspector() {
       <li>Hover an element and drag from one of its dots to another element to connect them. Say why.</li>
       <li>Move the time slider and set what changes.</li>
       <li>Add your intervention and see what it affects.</li></ol>
-      <div class="keys"><div><b>Shift</b>-click or draw a box</div><div>select several</div><div><b>Space</b> + drag</div><div>move the view</div><div><b>Delete</b></div><div>remove what is selected</div><div><b>Ctrl Z</b></div><div>undo</div><div><b>R</b></div><div>read the values under the pointer</div></div>`;
+      <div class="keys"><div><b>Shift</b>-click or draw a box</div><div>select several</div><div><b>Space</b> + drag</div><div>move the view</div><div><b>Delete</b></div><div>remove what is selected</div><div><b>Ctrl Z</b></div><div>undo</div>${ADV ? "<div><b>R</b></div><div>read the values under the pointer</div>" : ""}</div>`;
     return;
   }
   if (sel.t === "m") return multiPanel(box);
