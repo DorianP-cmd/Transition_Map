@@ -889,3 +889,4 @@ header .ctx .pill{flex:none}
   header .time{flex:1 1 0;min-width:190px;display:flex;justify-content:center;padding:0 26px}
   header .tslider{flex:0 1 520px;width:auto;min-width:150px}
 }
+.stage>.kinds .kinds-h{font-size:10.5px;color:var(--ink3);text-align:right;padding:0 2px 1px;letter-spacing:.02em}
