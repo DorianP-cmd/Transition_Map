@@ -251,6 +251,7 @@ const LAYER_META = {
   base:      { name: "Terrain",       cls: "b-obs",  badge: "Base render" },
   network:   { name: "Network",       cls: "b-inf",  badge: "Your links" }
 };
+const layerOpen = new Set();   // layers whose legend is open, for this visit
 function buildLayers() {
   const rampOf = sc => `<div class="ramp" style="background:linear-gradient(90deg,${sc.ramp.map(([t, c]) => `rgb(${c.join(",")}) ${Math.round(t * 100)}%`).join(",")})"></div>
     <div class="rampl"><span>${sc.min} ${sc.unit || "°C"}</span><span>${sc.max} ${sc.unit || "°C"}</span></div>`;
@@ -273,9 +274,11 @@ function buildLayers() {
     <div class="exrow"><span>Exploded view</span><button class="sw ${exploded ? "on" : ""}" id="swEx" aria-label="Exploded view"></button></div>` +
     order.filter(k => hasLayer(k)).map(k => {
       const m = LAYER_META[k], s = LS[k], on = layerOn(k);
-      return `<div class="layer ${on ? "" : "is-off"}" data-k="${k}">
-        <div class="top"><input type="checkbox" ${s.on ? "checked" : ""} aria-label="Show ${m.name}"><span class="name">${m.name}</span><span class="badge ${m.cls}">${m.badge}</span></div>
-        ${k === "temp" ? rampOf(R.tempScale) : ""}${k === "prec" ? precBox() : ""}${k === "landcover" ? lcLegend() : ""}${k === "efg" ? efgLegend() : ""}${k === "base" ? baseSeg() : ""}${k === "towns" ? townsLegend() : ""}
+      const det = `${k === "temp" ? rampOf(R.tempScale) : ""}${k === "prec" ? precBox() : ""}${k === "landcover" ? lcLegend() : ""}${k === "efg" ? efgLegend() : ""}${k === "base" ? baseSeg() : ""}${k === "towns" ? townsLegend() : ""}`;
+      const open = det && layerOpen.has(k);
+      return `<div class="layer ${on ? "" : "is-off"} ${open ? "open" : ""}" data-k="${k}">
+        <div class="top"><input type="checkbox" ${s.on ? "checked" : ""} aria-label="Show ${m.name}"><span class="name">${m.name}</span><span class="badge ${m.cls}">${m.badge}</span>${det ? `<button class="lx" aria-expanded="${open}" title="${open ? "Hide" : "Show"} the legend" aria-label="Legend of ${m.name}"><svg viewBox="0 0 12 12" width="11" height="11"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>` : ""}</div>
+        ${det ? `<div class="ldet">${det}</div>` : ""}
         <div class="slider"><input type="range" min="0" max="100" value="${Math.round(s.op * 100)}" aria-label="Opacity of ${m.name}"><span>${Math.round(s.op * 100)}%</span></div></div>`;
     }).join("");
   $("#swEx").onclick = () => setExploded(!exploded);
@@ -290,6 +293,8 @@ function buildLayers() {
       if (s.on && !exploded && SURFACE.includes(k)) SURFACE.filter(c => c !== k).forEach(c => LS[c].on = false);
       buildLayers(); applyLayers();
     };
+    const lx = d.querySelector(".lx");
+    if (lx) lx.onclick = () => { layerOpen.has(k) ? layerOpen.delete(k) : layerOpen.add(k); const o = layerOpen.has(k); d.classList.toggle("open", o); lx.setAttribute("aria-expanded", o); lx.title = (o ? "Hide" : "Show") + " the legend"; };
     d.querySelector("input[type=range]").oninput = ev => { s.op = ev.target.value / 100; d.querySelector(".slider span").textContent = ev.target.value + "%"; applyLayers(); };
   });
 }

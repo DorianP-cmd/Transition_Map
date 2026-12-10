@@ -40,16 +40,16 @@ function animateTo(target, ms, done) {
 function setPeriod(p) { if (p === P && TT === p) return; animateTo(p); }
 function settled() { checkLost(); }
 let playTimer = null, playing = false;
-const ICON_PLAY = `<svg viewBox="0 0 20 20" width="14" height="14"><path d="M6 4.2v11.6L15.6 10Z" fill="currentColor"/></svg>`;
-const ICON_PAUSE = `<svg viewBox="0 0 20 20" width="14" height="14"><rect x="5" y="4.5" width="3.4" height="11" rx="1" fill="currentColor"/><rect x="11.6" y="4.5" width="3.4" height="11" rx="1" fill="currentColor"/></svg>`;
+const ICON_PLAY = `<svg viewBox="0 0 20 20" width="11" height="11"><path d="M6 4.2v11.6L15.6 10Z" fill="currentColor"/></svg>`;
+const ICON_PAUSE = `<svg viewBox="0 0 20 20" width="11" height="11"><rect x="5" y="4.5" width="3.4" height="11" rx="1" fill="currentColor"/><rect x="11.6" y="4.5" width="3.4" height="11" rx="1" fill="currentColor"/></svg>`;
 function togglePlay(force) {
   const on = force === undefined ? !playing : !!force;
   clearTimeout(playTimer); playTimer = null;
   if (playing && !on) { cancelAnimationFrame(timeAnim); const p = Math.round(TT); if (TT !== p) setTime(p); }
   playing = on;
-  const b = $("#btnPlay");
+  const b = $("#tsKnob");
   b.innerHTML = on ? ICON_PAUSE : ICON_PLAY; b.classList.toggle("on", on);
-  b.title = on ? "Pause" : "Play through the periods"; b.setAttribute("aria-label", b.title);
+  b.title = on ? "Pause" : "Play through the periods, or drag";
   if (!on) return;
   const go = () => {
     if (!playing) return;
@@ -65,18 +65,27 @@ function wireSlider() {
   $$("#tsLabels button").forEach(b => b.onclick = () => { togglePlay(false); setPeriod(+b.dataset.p); });
   const el = $("#tslider"), track = el.querySelector(".ts-track");
   const at = ev => { const r = track.getBoundingClientRect(); return (ev.clientX - r.left) / r.width * 2; };
+  /* the knob plays and pauses when clicked, and scrubs when dragged; anywhere else on the track jumps there */
   el.addEventListener("pointerdown", ev => {
     if (ev.target.closest("#tsLabels")) return;
-    ev.preventDefault(); togglePlay(false); cancelAnimationFrame(timeAnim);
-    el.setPointerCapture(ev.pointerId); document.body.classList.add("scrub");
-    setTime(at(ev));
-    const mv = m => setTime(at(m));
-    const up = () => { el.removeEventListener("pointermove", mv); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up); document.body.classList.remove("scrub"); animateTo(Math.round(TT), 260); };
+    ev.preventDefault();
+    const onKnob = !!ev.target.closest("#tsKnob"), x0 = ev.clientX;
+    let scrub = !onKnob;
+    el.setPointerCapture(ev.pointerId);
+    const start = () => { togglePlay(false); cancelAnimationFrame(timeAnim); document.body.classList.add("scrub"); };
+    if (scrub) { start(); setTime(at(ev)); }
+    const mv = m => { if (!scrub && Math.abs(m.clientX - x0) > 3) { scrub = true; start(); } if (scrub) setTime(at(m)); };
+    const up = () => {
+      el.removeEventListener("pointermove", mv); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up);
+      if (!scrub) { togglePlay(); return; }
+      document.body.classList.remove("scrub"); animateTo(Math.round(TT), 260);
+    };
     el.addEventListener("pointermove", mv); el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
   });
   el.addEventListener("keydown", ev => {
     if (ev.key === "ArrowRight" || ev.key === "ArrowUp") { ev.preventDefault(); setPeriod(Math.min(2, P + 1)); }
     if (ev.key === "ArrowLeft" || ev.key === "ArrowDown") { ev.preventDefault(); setPeriod(Math.max(0, P - 1)); }
+    if (ev.key === " " || ev.key === "Enter") { ev.preventDefault(); togglePlay(); }
   });
   drawSlider();
 }
@@ -402,7 +411,7 @@ function openWorkspace(region) {
 
   document.title = "Transitions · " + R.name;
   $("#regionName").textContent = R.name;
-  $("#regionMeta").textContent = R.extent ? " · " + R.extent : "";
+  $("#regionMeta").textContent = R.extent || "";
   $("#demoPill").classList.toggle("hidden", !R.demo);
   $("#samplePill").classList.toggle("hidden", !R.sample);
   $("#mDemo").textContent = R.demo ? "Back to my region" : "Open the demo";
@@ -567,7 +576,6 @@ async function boot() {
   addEventListener("resize", () => { if (R) { render(); if (exploded) layoutExploded(); } });
 
   /* header */
-  $("#btnPlay").onclick = () => togglePlay();
   $("#scen").onchange = ev => setScenario(ev.target.value);
   $("#btnUndo").onclick = undo;
   $("#btnSave").onclick = saveFile;

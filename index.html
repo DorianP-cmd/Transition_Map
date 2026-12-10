@@ -8,8 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261210-0010">
-<script>window.ATLAS_V = "20261210-0010";   /* raised with every update, so browsers fetch the new files at once */</script>
+<link rel="stylesheet" href="css/style.css?v=20261210-0040">
+<script>window.ATLAS_V = "20261210-0040";   /* raised with every update, so browsers fetch the new files at once */</script>
 </head>
 <body>
 
@@ -18,17 +18,21 @@
 <div class="app">
 
   <header>
+    <div class="hl">
     <div class="brand"><h1>Transitions</h1></div>
-    <div class="ctx"><b id="regionName"></b><span id="regionMeta"></span><span class="pill demo hidden" id="demoPill" title="The Pfalz example, kept apart from your own region">Demo</span><span class="pill hidden" id="samplePill" title="Sample climate values">Sample data</span>
+    <div class="ctx"><div class="ctx-n"><b id="regionName"></b><span id="regionMeta"></span></div><span class="pill demo hidden" id="demoPill" title="The Pfalz example, kept apart from your own region">Demo</span><span class="pill hidden" id="samplePill" title="Sample climate values">Sample data</span>
 </div>
+    </div>
     <div class="time">
-      <label class="scen" title="Basic: the tools everybody starts with. Advanced: adds thresholds, compare, isotherm, sea level and feedback loops"><span>Tools</span><select id="modeSel" aria-label="Basic or advanced tools"><option value="basic">Basic</option><option value="adv">Advanced</option></select></label>
-      <label class="scen" title="IPCC scenario: the emissions pathway behind the two future periods"><span>IPCC</span><select id="scen" aria-label="IPCC scenario"></select></label>
-      <button class="btn icon round" id="btnPlay" title="Play through the periods" aria-label="Play through the periods"><svg viewBox="0 0 20 20" width="14" height="14"><path d="M6 4.2v11.6L15.6 10Z" fill="currentColor"/></svg></button>
       <div class="tslider" id="tslider" role="slider" tabindex="0" aria-label="Period" aria-valuemin="0" aria-valuemax="2" aria-valuenow="0">
-        <div class="ts-track"><div class="ts-fill" id="tsFill"></div><span class="ts-stop" style="left:0"></span><span class="ts-stop" style="left:50%"></span><span class="ts-stop" style="left:100%"></span><div class="ts-knob" id="tsKnob"></div></div>
+        <div class="ts-track"><div class="ts-fill" id="tsFill"></div><span class="ts-stop" style="left:0"></span><span class="ts-stop" style="left:50%"></span><span class="ts-stop" style="left:100%"></span><div class="ts-knob" id="tsKnob" title="Play through the periods, or drag"><svg viewBox="0 0 20 20" width="11" height="11"><path d="M6 4.2v11.6L15.6 10Z" fill="currentColor"/></svg></div></div>
         <div class="ts-labels" id="tsLabels"></div>
       </div>
+    </div>
+    <div class="hr">
+    <div class="sets">
+      <label class="scen" title="Basic: the tools everybody starts with. Advanced: adds thresholds, compare, isotherm, sea level and feedback loops"><span>Tools</span><select id="modeSel" aria-label="Basic or advanced tools"><option value="basic">Basic</option><option value="adv">Advanced</option></select></label>
+      <label class="scen" title="IPCC scenario: the emissions pathway behind the two future periods"><span>IPCC</span><select id="scen" aria-label="IPCC scenario"></select></label>
     </div>
     <div class="file">
       <button class="btn icon" id="btnUndo" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 5.5 4 9l3.5 3.5"/><path d="M4.5 9h7a4.5 4.5 0 0 1 0 9H9"/></svg></button>
@@ -45,6 +49,7 @@
           <button id="mCopy">Copy as JSON</button>
         </div>
       </details>
+    </div>
     </div>
   </header>
 
@@ -166,13 +171,13 @@
 </div>
 <div id="failed" class="failed hidden" role="alertdialog" aria-live="assertive"></div>
 
-<script src="js/library.js?v=20261210-0010"></script>
-<script src="js/core.js?v=20261210-0010"></script>
-<script src="js/store.js?v=20261210-0010"></script>
-<script src="js/view.js?v=20261210-0010"></script>
-<script src="js/panels.js?v=20261210-0010"></script>
-<script src="js/advanced.js?v=20261210-0010"></script>
-<script src="js/guide.js?v=20261210-0010"></script>
-<script src="js/main.js?v=20261210-0010"></script>
+<script src="js/library.js?v=20261210-0040"></script>
+<script src="js/core.js?v=20261210-0040"></script>
+<script src="js/store.js?v=20261210-0040"></script>
+<script src="js/view.js?v=20261210-0040"></script>
+<script src="js/panels.js?v=20261210-0040"></script>
+<script src="js/advanced.js?v=20261210-0040"></script>
+<script src="js/guide.js?v=20261210-0040"></script>
+<script src="js/main.js?v=20261210-0040"></script>
 </body>
 </html>

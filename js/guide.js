@@ -9,7 +9,7 @@ const GUIDE = [
     p: ["Drag ecosystems, species, hazards, human systems, flows and interventions from the library onto the block, where they are in the region.",
         "Hover an element and drag from one of its dots to another element to connect them. Then say what the relation does, how you know it (observed, projected, inferred or proposed) and why."] },
   { img: "assets/guide/04_time.jpg", wide: true, t: "Move through time",
-    p: ["The time slider blends the climate maps from one period into the next, and the play button runs through all three. Change the IPCC scenario at the top to see a lower or a higher emissions path.",
+    p: ["The time slider blends the climate maps from one period into the next, and a click on its knob plays through all three; drag the knob to move by hand. Change the IPCC scenario at the top to see a lower or a higher emissions path.",
         "Each element has a state in every period (present, declining, lost, new …) and each relation a strength, so the network itself changes over time.",
         "Read (R) shows, wherever you point on the block, the temperature, rain and summer rain of the period on screen, with the change since 1981–2010, and the ecosystem group and its biome.",
         "In Layers, Settlements shows the larger towns and the built-up land. Click a town for its card: you write what it is known for and how the climate touches it."] },

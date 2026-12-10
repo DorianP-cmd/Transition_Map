@@ -655,7 +655,7 @@ let tempBefore = null;
 function setExploded(on) {
   if (on && !exploded) { tempBefore = SURFACE.map(c => LS[c].on); SURFACE.forEach(c => LS[c].on = true); }        // the stack shows all layers
   if (!on && exploded && tempBefore !== null) { SURFACE.forEach((c, i) => LS[c].on = tempBefore[i]); tempBefore = null; }
-  exploded = on;
+  exploded = on; document.body.classList.toggle("exploded", on);
   if (on && reading) setReading(false);
   if (on) { cmpOn = isoOn = seaOn = false; }
   $("#canvas").classList.toggle("hidden", on); $("#canvasEx").classList.toggle("hidden", !on);

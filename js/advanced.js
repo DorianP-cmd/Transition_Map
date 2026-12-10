@@ -735,8 +735,8 @@ function seaCardHTML(full) {
 /* ================= SETTLEMENTS =================
    The larger towns of the block and its built-up land. Who lives there comes with the region; what a town is known for
    and how the climate touches it is written by the students, in the town's card. */
-const TOWN_KEY = "atlas:v3:towns";
-const TOWNS = { min: 40000, seats: true };
+const TOWN_KEY = "atlas:v3:towns2";   // a new key: everybody starts from 100,000
+const TOWNS = { min: 100000, seats: true };
 try { Object.assign(TOWNS, JSON.parse(localStorage.getItem(TOWN_KEY)) || {}); } catch (_) {}
 const townRadius = t => 2.6 + Math.sqrt(Math.max(t.pop || 0, 4000) / 1000) * 0.72;
 const townsShown = () => (R && R.towns || []).filter(t => t.pop >= TOWNS.min || (TOWNS.seats && t.seat));
@@ -792,9 +792,8 @@ function townAt(cx, cy) {
   return best;
 }
 function townsLegend() {
-  const opts = [10000, 20000, 40000, 100000];
   const leg = [[50000, 14], [150000, 46], [300000, 86]].map(([p, x]) => { const r = townRadius({ pop: p }); return `<circle cx="${x}" cy="${33 - r}" r="${r}" fill="#fff" stroke="#161616" stroke-width="1.2"/><text x="${x}" y="50" text-anchor="middle">${p / 1000}k</text>`; }).join("");
-  return `<div class="tw-f">Shown: <select id="twMin" aria-label="Smallest town shown">${opts.map(o => `<option value="${o}" ${o === TOWNS.min ? "selected" : ""}>over ${o.toLocaleString("en-GB")} people</option>`).join("")}</select>
+  return `<div class="tw-f"><span class="tw-min">Over <input id="twMin" type="number" min="0" max="5000" step="5" value="${TOWNS.min / 1000}" aria-label="Smallest town shown, in thousands of people"> thousand people</span>
       <label class="tw-seat"><input type="checkbox" id="twSeats" ${TOWNS.seats ? "checked" : ""}> and every seat of a district or higher</label></div>
     <div class="tw-leg"><svg width="226" height="56" font-family="Inter,Arial" font-size="10.5" fill="#555" aria-hidden="true">${leg}
       <circle cx="132" cy="24" r="7" fill="#fff" stroke="#161616" stroke-width="1.2"/><circle cx="132" cy="24" r="10" fill="none" stroke="#161616"/><text x="147" y="21">seat of a</text><text x="147" y="33">district or higher</text></svg>
@@ -804,7 +803,11 @@ function townsLegend() {
 function wireTownsLegend() {
   const m = $("#twMin"), s = $("#twSeats");
   const keep = () => { try { localStorage.setItem(TOWN_KEY, JSON.stringify(TOWNS)); } catch (_) {} };
-  if (m) m.onchange = () => { TOWNS.min = +m.value; keep(); render(); };
+  if (m) {
+    m.oninput = () => { const v = parseFloat(m.value); if (isFinite(v) && v >= 0) { TOWNS.min = Math.round(v * 1000); render(); } };
+    m.onchange = () => { m.value = TOWNS.min / 1000; keep(); };
+    m.onkeydown = ev => { if (ev.key === "Enter") m.blur(); };
+  }
   if (s) s.onchange = () => { TOWNS.seats = s.checked; keep(); render(); };
 }
 function townNotes(id) { S.towns = S.towns || {}; return S.towns[id] || (S.towns[id] = { known: "", link: "", src: "" }); }

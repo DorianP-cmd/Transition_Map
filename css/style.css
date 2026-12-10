@@ -836,3 +836,46 @@ body:not(.adv) .advonly{display:none}
 .canvasWrap .kinds .chip{justify-content:flex-start;background:rgba(255,255,255,.92)}
 .canvasWrap .kinds .chip:not(.on){background:rgba(255,255,255,.7)}
 .sea-card{right:150px}
+
+/* the time slider in the middle of the bar, its knob is the play button */
+@media (min-width:981px){
+  header .time{margin-left:auto;margin-right:auto}
+  .tslider{width:clamp(220px,27vw,440px)}
+}
+header .ts-knob{width:26px;height:26px;margin:-13px 0 0 -13px;display:flex;align-items:center;justify-content:center;color:#fff;cursor:pointer}
+header .ts-knob svg{margin-left:1px}
+header .ts-knob.on svg{margin-left:0}
+header .ts-knob.on{background:#fff;color:#111}
+header .scen select:not(#_){min-width:0;padding:4px calc(var(--sel-bw) + 6px) 4px 7px}
+#twMin{width:58px;padding:2px 4px;font:inherit;border:1px solid var(--line2);border-radius:4px;margin:0 2px}
+body.exploded .canvasWrap .kinds{display:none}
+
+/* the bar in three parts: title and region on the left, the time slider in the middle, settings and files on the right */
+.hl,.hr,.sets{display:flex;align-items:center;gap:16px;min-width:0}
+.sets{gap:12px}
+@media (min-width:981px){
+  header{display:grid;grid-template-columns:minmax(auto,1fr) minmax(170px,min(440px,26vw)) minmax(max-content,1fr);column-gap:20px}
+  header .time{min-width:0}
+  header .tslider{width:auto;flex:1;min-width:0}
+  .sets{flex:none}
+  header .time{margin:0}
+  .hr{justify-content:flex-end}
+  .hl .ctx{min-width:0;overflow:hidden;text-overflow:ellipsis}
+}
+.tw-min{white-space:nowrap;display:block;margin-bottom:4px}
+header .brand{flex:none}
+/* layers: name, switch and strength always in view; the legend opens with the arrow */
+.layer .top .lx{margin-left:6px;border:0;background:none;padding:2px 4px;cursor:pointer;color:var(--ink3);display:flex;align-items:center;border-radius:4px}
+.layer .top .lx:hover{background:#ececea;color:var(--ink)}
+.layer .top .lx svg{transition:transform .15s}
+.layer.open .top .lx svg{transform:rotate(180deg)}
+.layer .ldet{display:none}
+.layer.open .ldet{display:block}
+/* the region: its name, and its size underneath */
+header .ctx{display:flex;align-items:center;gap:10px}
+header .ctx-n{display:flex;flex-direction:column;line-height:1.25;min-width:0}
+header .ctx-n b,header .ctx-n span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header #regionMeta{font-size:11px;color:#8d8d89}
+header .ctx .pill{flex:none}
+.layer .top .name{flex:none}
+.layer .top .badge{min-width:0;overflow:hidden;text-overflow:ellipsis}
