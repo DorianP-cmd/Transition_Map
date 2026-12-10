@@ -496,6 +496,7 @@ async function drawStartMap(hosted, recs) {
   box.innerHTML = `<svg viewBox="0 0 ${E.w} ${E.h}" role="img" aria-label="Map of Europe with the regions"><path class="eu-grat" d="${E.grat}"/><path class="eu-land" d="${E.land}"/><path class="eu-lake" d="${E.lakes}"/><path class="eu-border" d="${E.borders}"/><g class="eu-regions">${shapes}</g></svg>
 `;
   box.classList.remove("hidden"); $("#start").classList.add("withmap");
+  $("#stMap svg").addEventListener("mouseleave", () => $$("#stMap .mr.hl, #hosted .st-open.hl, #stored .st-row.hl, #startDemo.hl").forEach(el => el.classList.remove("hl")));
   $$("#stMap .mr").forEach(g => {
     const id = g.dataset.id, it = mapItems.find(i => i.id === id);
     g.onmouseenter = () => mapLight(id, true); g.onmouseleave = () => mapLight(id, false);
@@ -507,6 +508,7 @@ async function drawStartMap(hosted, recs) {
     el.addEventListener("focus", () => mapLight(id, true)); el.addEventListener("blur", () => mapLight(id, false)); });
 }
 function mapLight(id, on) {
+  if (on) $$("#stMap .mr.hl, #hosted .st-open.hl, #stored .st-row.hl, #startDemo.hl").forEach(el => el.classList.remove("hl"));   // one region lit at a time
   const g = document.querySelector(`#stMap .mr[data-id="${CSS.escape(id)}"]`);
   if (g) { g.classList.toggle("hl", on); if (on) g.parentNode.appendChild(g); }
   $$(`#hosted .st-open[data-id="${CSS.escape(id)}"], #stored .st-row[data-id="${CSS.escape(id)}"]`).forEach(el => el.classList.toggle("hl", on));

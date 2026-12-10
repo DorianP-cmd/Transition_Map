@@ -851,7 +851,7 @@ header .scen select:not(#_){min-width:0;padding:4px calc(var(--sel-bw) + 6px) 4p
 body.exploded .stage>.kinds{display:none}
 
 /* the bar in three parts: title and region on the left, the time slider in the middle, settings and files on the right */
-.hl,.hr,.sets{display:flex;align-items:center;gap:16px;min-width:0}
+.hd-l,.hd-r,.sets{display:flex;align-items:center;gap:16px;min-width:0}
 .sets{gap:12px}
 @media (min-width:981px){
   header{display:grid;grid-template-columns:minmax(auto,1fr) minmax(170px,min(440px,26vw)) minmax(max-content,1fr);column-gap:20px}
@@ -859,8 +859,8 @@ body.exploded .stage>.kinds{display:none}
   header .tslider{width:auto;flex:1;min-width:0}
   .sets{flex:none}
   header .time{margin:0}
-  .hr{justify-content:flex-end}
-  .hl .ctx{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .hd-r{justify-content:flex-end}
+  .hd-l .ctx{min-width:0;overflow:hidden;text-overflow:ellipsis}
 }
 .tw-min{white-space:nowrap;display:block;margin-bottom:4px}
 header .brand{flex:none}
@@ -884,8 +884,8 @@ header .ctx .pill{flex:none}
 /* the slider sits in the middle of the free space between the region and the settings */
 @media (min-width:981px){
   header{display:flex;flex-wrap:nowrap;column-gap:0}
-  header .hl{flex:0 1 auto;min-width:0}
-  header .hr{flex:none}
+  header .hd-l{flex:0 1 auto;min-width:0}
+  header .hd-r{flex:none}
   header .time{flex:1 1 0;min-width:190px;display:flex;justify-content:center;padding:0 26px}
   header .tslider{flex:0 1 520px;width:auto;min-width:150px}
 }
