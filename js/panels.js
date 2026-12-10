@@ -249,6 +249,7 @@ const LAYER_META = {
   prec:      { name: "Precipitation", cls: "b-proj", badge: "Projected" },
   hydro:     { name: "Hydrology",     cls: "b-obs",  badge: "Observed" },
   base:      { name: "Terrain",       cls: "b-obs",  badge: "Base render" },
+  grid:      { name: "Grid",          cls: "b-obs",  badge: "Map grid" },
   network:   { name: "Network",       cls: "b-inf",  badge: "Your links" }
 };
 const layerOpen = new Set();   // layers whose legend is open, for this visit
@@ -267,7 +268,7 @@ function buildLayers() {
     const both = R.layers.prec.some(Boolean) && R.layers.precs.some(Boolean), now = precNow(), sc = now === "precs" ? R.precsScale : R.precScale;
     return (both ? `<div class="seg mini" id="precSeg"><button data-m="summer" class="${now === "precs" ? "on" : ""}" title="Rain in the warmest three months">Summer</button><button data-m="year" class="${now === "prec" ? "on" : ""}" title="Rain per year">Whole year</button></div>` : "") + (sc ? rampOf(sc) : "");
   };
-  const order = ["towns", "efg", "landcover", "temp", "prec", "hydro", "base", "network"];
+  const order = ["towns", "efg", "landcover", "temp", "prec", "hydro", "base", "grid", "network"];
   const modes = baseModes();
   const baseSeg = () => modes.length > 1 ? `<div class="seg mini" id="baseSeg">${modes.map(([m, l]) => `<button data-m="${m}" class="${baseMode() === m ? "on" : ""}" title="${{ clay: "White clay model", landscape: "The land as it looks from the air; switches off the map layers that colour the block" }[m]}">${l}</button>`).join("")}</div>` : "";
   $("#layerList").innerHTML = `
@@ -277,7 +278,7 @@ function buildLayers() {
       const det = `${k === "temp" ? rampOf(R.tempScale) : ""}${k === "prec" ? precBox() : ""}${k === "landcover" ? lcLegend() : ""}${k === "efg" ? efgLegend() : ""}${k === "base" ? baseSeg() : ""}${k === "towns" ? townsLegend() : ""}`;
       const open = det && layerOpen.has(k);
       return `<div class="layer ${on ? "" : "is-off"} ${open ? "open" : ""}" data-k="${k}">
-        <div class="top"><input type="checkbox" ${s.on ? "checked" : ""} aria-label="Show ${m.name}"><span class="name">${m.name}</span><span class="badge ${m.cls}">${m.badge}</span>${det ? `<button class="lx" aria-expanded="${open}" title="${open ? "Hide" : "Show"} the legend" aria-label="Legend of ${m.name}"><svg viewBox="0 0 12 12" width="11" height="11"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>` : ""}</div>
+        <div class="top"><input type="checkbox" ${s.on ? "checked" : ""} aria-label="Show ${m.name}"><span class="name">${m.name}</span><span class="badge ${m.cls}">${k === "grid" && R.gridKm ? R.gridKm + " km squares" : m.badge}</span>${det ? `<button class="lx" aria-expanded="${open}" title="${open ? "Hide" : "Show"} the legend" aria-label="Legend of ${m.name}"><svg viewBox="0 0 12 12" width="11" height="11"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>` : ""}</div>
         ${det ? `<div class="ldet">${det}</div>` : ""}
         <div class="slider"><input type="range" min="0" max="100" value="${Math.round(s.op * 100)}" aria-label="Opacity of ${m.name}"><span>${Math.round(s.op * 100)}%</span></div></div>`;
     }).join("");

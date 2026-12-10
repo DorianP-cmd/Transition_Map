@@ -411,7 +411,7 @@ function deleteSelected() {
 /* ---------- layers ---------- */
 const CLIMATE = ["temp", "prec"];                      // layers with one image per period
 const SURFACE = ["efg", "landcover", "temp", "prec"];  // layers that colour the whole terrain: on the flat block one at a time
-const hasLayer = k => k === "network" || k === "base" || (k === "towns" ? hasTowns() : k === "grid" ? false : k === "prec" ? R.layers.prec.some(Boolean) || R.layers.precs.some(Boolean) : CLIMATE.includes(k) ? R.layers[k].some(Boolean) : !!R.layers[k]);
+const hasLayer = k => k === "network" || k === "base" || (k === "towns" ? hasTowns() : k === "grid" ? !!(R.layers.grid && R.gridBox) : k === "prec" ? R.layers.prec.some(Boolean) || R.layers.precs.some(Boolean) : CLIMATE.includes(k) ? R.layers[k].some(Boolean) : !!R.layers[k]);
 /* Yearly rain hardly changes under most scenarios in most of Europe; the warmest quarter does. Both are kept, summer shows first. */
 const precNow = () => (precMode === "summer" && R.layers.precs.some(Boolean)) || !R.layers.prec.some(Boolean) ? "precs" : "prec";
 const layerOn = k => hasLayer(k) && (solo ? solo === k : LS[k].on);
@@ -427,7 +427,6 @@ const baseModes = () => BASE_MODES.filter(([m]) => m === "clay" || !!R.layers[m]
 const baseMode = () => LS.base.mode === "landscape" && R.layers.landscape ? "landscape" : "clay";
 const baseHref = () => R.layers.base;
 const baseName = () => baseMode() === "landscape" || (exploded && R.layers.landscape) ? "Landscape" : "Terrain";
-const GRID_OPACITY = 0.4;
 /* the colours of the excerpt fade into the white towards its edges; an older package without the fade keeps hard edges */
 const fadeAttr = () => R.layers.fade ? { mask: "url(#colFade)" } : {};
 let surfBeforeLandscape = null;
@@ -624,11 +623,12 @@ function applyLayers() {
   const setX = (id, k) => { const el = $("#" + id); if (el) el.style.opacity = layerOn(k) ? Math.min(1, LS[k].op * 1.25) : 0; };
   set("imgBase", "base"); set("gOutline", "base");
   const land = $("#imgLand"); if (land) land.style.opacity = layerOn("base") && baseMode() === "landscape" ? LS.base.op : 0;
-  const grid = $("#gGrid"); if (grid) grid.style.opacity = GRID_OPACITY;
+  const grid = $("#gGrid"); if (grid) grid.style.opacity = layerOn("grid") ? LS.grid.op : 0;
   /* the surroundings belong to the same white model as the excerpt, so they follow the terrain's switch and strength */
   const back = $("#gBack"); if (back) back.style.opacity = layerOn("base") ? (R.continuous ? LS.base.op : 1) : 0; set("LG_efg", "efg"); set("LG_landcover", "landcover"); set("LG_temp", "temp"); set("LG_prec", "prec"); set("L_hydro", "hydro");
   setX("XS_efg", "efg"); setX("XS_landcover", "landcover"); setX("XS_temp", "temp"); setX("XS_prec", "prec"); setX("X_hydro", "hydro");
-  set("L_built", "towns"); set("gTowns", "towns");
+  set("gTowns", "towns");
+  const built = $("#L_built"); if (built) built.style.opacity = layerOn("towns") && TOWNS.built ? LS.towns.op : 0;   // the grey built-up land can be left out; names and dots stay
   $("#gLayers").style.display = mapHidden ? "none" : "";
   applyTime();
   applyAdvanced();

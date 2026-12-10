@@ -775,7 +775,7 @@ function movable(card) {
    The larger towns of the block and its built-up land. Who lives there comes with the region; what a town is known for
    and how the climate touches it is written by the students, in the town's card. */
 const TOWN_KEY = "atlas:v3:towns2";   // a new key: everybody starts from 100,000
-const TOWNS = { min: 100000, seats: true };
+const TOWNS = { min: 100000, seats: true, built: true };
 try { Object.assign(TOWNS, JSON.parse(localStorage.getItem(TOWN_KEY)) || {}); } catch (_) {}
 const townRadius = t => 2.6 + Math.sqrt(Math.max(t.pop || 0, 4000) / 1000) * 0.72;
 const townsShown = () => (R && R.towns || []).filter(t => t.pop >= TOWNS.min || (TOWNS.seats && t.seat));
@@ -836,12 +836,12 @@ function townsLegend() {
   return `<div class="tw-f"><span class="tw-min">Over <input id="twMin" type="number" min="0" max="5000" step="5" value="${TOWNS.min / 1000}" aria-label="Smallest town shown, in thousands of people"> thousand people</span>
       <label class="tw-seat"><input type="checkbox" id="twSeats" ${TOWNS.seats ? "checked" : ""}> and every seat of a district or higher</label></div>
     <div class="tw-leg"><svg width="226" height="56" font-family="Inter,Arial" font-size="10.5" fill="#555" aria-hidden="true">${leg}
-      <circle cx="132" cy="24" r="7" fill="#fff" stroke="#161616" stroke-width="1.2"/><circle cx="132" cy="24" r="10" fill="none" stroke="#161616"/><text x="147" y="21">seat of a</text><text x="147" y="33">district or higher</text></svg>
-      <div class="tw-bu"><i></i>Built-up land, from the land cover</div></div>
+      <circle cx="132" cy="24" r="7" fill="#fff" stroke="#161616" stroke-width="1.2"/><circle cx="132" cy="24" r="10" fill="none" stroke="#161616"/><text x="147" y="15">seat of a</text><text x="147" y="27">district</text><text x="147" y="39">or higher</text></svg>
+      <label class="tw-bu"><input type="checkbox" id="twBuilt" ${TOWNS.built ? "checked" : ""}><i></i>Built-up land, from the land cover</label></div>
     ${R.towns && R.towns.length ? "" : `<div class="hintline">This region has no town list yet: it comes with the next build of the region.</div>`}`;
 }
 function wireTownsLegend() {
-  const m = $("#twMin"), s = $("#twSeats");
+  const m = $("#twMin"), s = $("#twSeats"), b = $("#twBuilt");
   const keep = () => { try { localStorage.setItem(TOWN_KEY, JSON.stringify(TOWNS)); } catch (_) {} };
   if (m) {
     m.oninput = () => { const v = parseFloat(m.value); if (isFinite(v) && v >= 0) { TOWNS.min = Math.round(v * 1000); render(); } };
@@ -849,6 +849,7 @@ function wireTownsLegend() {
     m.onkeydown = ev => { if (ev.key === "Enter") m.blur(); };
   }
   if (s) s.onchange = () => { TOWNS.seats = s.checked; keep(); render(); };
+  if (b) b.onchange = () => { TOWNS.built = b.checked; keep(); applyLayers(); };
 }
 function townNotes(id) { S.towns = S.towns || {}; return S.towns[id] || (S.towns[id] = { known: "", link: "", src: "" }); }
 function townPanel(box) {

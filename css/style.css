@@ -919,3 +919,7 @@ header .ts-labels button{padding:0 4px;line-height:16px}
 .sea-sw{flex:none;width:14px;height:11px;margin-top:3px;border:1.5px solid #c42020;border-radius:2px;background:repeating-linear-gradient(135deg,rgba(206,36,36,.85) 0 1.5px,rgba(220,60,50,.12) 1.5px 4.5px)}
 body.map-tool .stage>.kinds{display:none}
 .sea-card{right:14px}
+
+.tw-bu{cursor:pointer;margin-top:2px}
+.tw-bu input{margin:0}
+.layer .top input[type=checkbox]{flex:none}
