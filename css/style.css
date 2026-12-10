@@ -940,3 +940,22 @@ body.map-tool .stage>.kinds{display:none}
 .gd-pic.wide{flex:1 1 auto;min-height:120px;align-items:center}
 .gd-pic.wide img{max-height:100%;height:100%;width:auto;max-width:100%;object-fit:contain}
 .gd-pic.wide + .gd-text{flex:none}
+.rgrid .rv{white-space:nowrap}
+.rgrid .rk .u{font-size:10.5px;color:#a3a39e;white-space:nowrap}
+/* the tables of Data and references line up: the same width for their first column */
+.rp table.kv td:first-child{width:170px}
+.rgrid .rk .u{display:block;line-height:1.1}
+/* legend: the line samples keep their size; a row wraps rather than squeezing or cutting entries */
+.lg svg{flex:none}
+.lrow{flex-wrap:wrap;row-gap:0}
+.lg{flex:none}
+/* a narrower window: the time slider keeps room for its three labels; the small captions before the two menus go */
+@media (min-width:981px) and (max-width:1180px){
+  header{grid-template-columns:minmax(0,1fr) minmax(215px,min(440px,26vw)) minmax(max-content,1fr);column-gap:14px}
+  header .ts-labels button{font-size:10.5px}
+  header .scen>span{display:none}
+}
+/* a wrapped legend row starts its second line under its first entry, not under the row's name */
+.lrow{position:relative;padding-left:66px}
+.legend .lrow .grp{position:absolute;left:0;top:5px}
+.lg{padding:2px 6px}

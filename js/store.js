@@ -241,7 +241,7 @@ function makeRegion(o) {          // o: { id, name, meta, size, url(slot), slots
     tempScale: m.temperature_scale && m.temperature_scale.ramp ? m.temperature_scale : DEFAULT_TEMP_SCALE,
     precScale: m.precipitation_scale && m.precipitation_scale.ramp ? m.precipitation_scale : null,
     precsScale: m.precipitation_summer_scale && m.precipitation_summer_scale.ramp ? m.precipitation_summer_scale : null,
-    center: Array.isArray(m.center) ? m.center : null, crs: m.crs || "", generated: m.generated || "",
+    center: Array.isArray(m.center) ? m.center : null, crs: m.crs || "", generated: m.generated || "", generator: m.generator || "",
     landcover: classes, landcoverClasses: classes.map(c => c.name),
     corners: m.corners || null, camera: m.camera || null,
     sources: { base: s.terrain || "", efg: s.ecosystems || "", landcover: s.vegetation || "", temp: s.temperature || "", prec: s.precipitation || s.temperature || "", hydro: s.hydrology || "", network: "Everything you place and connect.", readout: s.readout || "" },

@@ -67,6 +67,11 @@ const REALMS = {
 };
 
 const EFG_BIOMES = [
+  { code: "T1", realm: "T", name: "Tropical-subtropical forests", groups: [
+    ["T1.1", "Tropical/Subtropical lowland rainforests"],
+    ["T1.2", "Tropical/Subtropical dry forests and thickets"],
+    ["T1.3", "Tropical/Subtropical montane rainforests"],
+    ["T1.4", "Tropical heath forests"] ] },
   { code: "T2", realm: "T", name: "Temperate-boreal forests and woodlands", groups: [
     ["T2.1", "Boreal and temperate high montane forests and woodlands"],
     ["T2.2", "Deciduous temperate forests"],
@@ -75,19 +80,28 @@ const EFG_BIOMES = [
     ["T2.5", "Temperate pyric humid forests"],
     ["T2.6", "Temperate pyric sclerophyll forests and woodlands"] ] },
   { code: "T3", realm: "T", name: "Shrublands and shrubby woodlands", groups: [
+    ["T3.1", "Seasonally dry tropical shrublands"],
     ["T3.2", "Seasonally dry temperate heath and shrublands"],
     ["T3.3", "Cool temperate heathlands"],
     ["T3.4", "Young rocky pavements, lava flows and screes"] ] },
   { code: "T4", realm: "T", name: "Savannas and grasslands", groups: [
+    ["T4.1", "Trophic savannas"],
+    ["T4.2", "Pyric tussock savannas"],
+    ["T4.3", "Hummock savannas"],
     ["T4.4", "Temperate woodlands"],
     ["T4.5", "Temperate subhumid grasslands"] ] },
   { code: "T5", realm: "T", name: "Deserts and semi-deserts", groups: [
-    ["T5.1", "Semi-desert steppe"] ] },
+    ["T5.1", "Semi-desert steppe"],
+    ["T5.2", "Succulent or Thorny deserts and semi-deserts"],
+    ["T5.3", "Sclerophyll hot deserts and semi-deserts"],
+    ["T5.4", "Cool deserts and semi-deserts"],
+    ["T5.5", "Hyper-arid deserts"] ] },
   { code: "T6", realm: "T", name: "Polar/alpine (cryogenic)", groups: [
     ["T6.1", "Ice sheets, glaciers and perennial snowfields"],
     ["T6.2", "Polar/alpine cliffs, screes, outcrops and lava flows"],
     ["T6.3", "Polar tundra and deserts"],
-    ["T6.4", "Temperate alpine grasslands and shrublands"] ] },
+    ["T6.4", "Temperate alpine grasslands and shrublands"],
+    ["T6.5", "Tropical alpine grasslands and herbfields"] ] },
   { code: "T7", realm: "T", name: "Intensive land-use", groups: [
     ["T7.1", "Annual croplands"],
     ["T7.2", "Sown pastures and fields"],
@@ -109,7 +123,10 @@ const EFG_BIOMES = [
     ["F2.4", "Freeze-thaw freshwater lakes"],
     ["F2.5", "Ephemeral freshwater lakes"],
     ["F2.6", "Permanent salt and soda lakes"],
-    ["F2.7", "Ephemeral salt lakes"] ] },
+    ["F2.7", "Ephemeral salt lakes"],
+    ["F2.8", "Artesian springs and oases"],
+    ["F2.9", "Geothermal pools and wetlands"],
+    ["F2.10", "Subglacial lakes"] ] },
   { code: "F3", realm: "F", name: "Artificial wetlands", groups: [
     ["F3.1", "Large reservoirs"],
     ["F3.2", "Constructed lacustrine wetlands"],
@@ -117,9 +134,11 @@ const EFG_BIOMES = [
     ["F3.4", "Freshwater aquafarms"],
     ["F3.5", "Canals, ditches and drains"] ] },
   { code: "TF1", realm: "TF", name: "Palustrine wetlands", groups: [
+    ["TF1.1", "Tropical flooded forests and peat forests"],
     ["TF1.2", "Subtropical/temperate forested wetlands"],
     ["TF1.3", "Permanent marshes"],
     ["TF1.4", "Seasonal floodplain marshes"],
+    ["TF1.5", "Episodic arid floodplains"],
     ["TF1.6", "Boreal, temperate and montane peat bogs"],
     ["TF1.7", "Boreal and temperate fens"] ] },
   { code: "SF1", realm: "SF", name: "Subterranean freshwaters", groups: [
@@ -137,6 +156,7 @@ const EFG_BIOMES = [
     ["MT3.1", "Artificial shorelines"] ] },
   { code: "MFT1", realm: "MFT", name: "Brackish tidal", groups: [
     ["MFT1.1", "Coastal river deltas"],
+    ["MFT1.2", "Intertidal forests and shrublands"],
     ["MFT1.3", "Coastal saltmarshes and reedbeds"] ] },
   { code: "FM1", realm: "FM", name: "Semi-confined transitional waters", groups: [
     ["FM1.1", "Deepwater coastal inlets"],
@@ -145,10 +165,13 @@ const EFG_BIOMES = [
   { code: "M1", realm: "M", name: "Marine shelf", groups: [
     ["M1.1", "Seagrass meadows"],
     ["M1.2", "Kelp forests"],
+    ["M1.3", "Photic coral reefs"],
     ["M1.4", "Shellfish beds and reefs"],
+    ["M1.5", "Photo-limited marine animal forests"],
     ["M1.6", "Subtidal rocky reefs"],
     ["M1.7", "Subtidal sand beds"],
     ["M1.8", "Subtidal mud plains"],
+    ["M1.9", "Upwelling zones"],
     ["M1.10", "Rhodolith/Maërl beds"] ] }
 ];
 const EFGS = {}, BIOME_NAME = {};

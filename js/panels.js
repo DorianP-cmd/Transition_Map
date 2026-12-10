@@ -317,50 +317,73 @@ function efgLine(v) {
   const b = biomeOf(v.efg.code);
   return `<div class="efgline"><i style="background:rgb(${(v.efg.color || [200, 200, 200]).join(",")})"></i><div><b>${esc(v.efg.code)}</b> ${esc(efgName(v.efg.code, v.efg.name))}${b && b.code !== v.efg.code ? `<div class="dimtxt">Biome ${esc(b.code)} · ${esc(b.name)}</div>` : ""}</div></div>`;
 }
-/* Land cover as the region was built: CORINE is the source meant for Europe; while the EEA server is down WorldCover stands in. */
+/* Is the block in the area CORINE Land Cover maps (Europe, with the Canaries and the Azores)? */
+const inEurope = b => !b || ((b[0] + b[1]) / 2 >= 27 && (b[0] + b[1]) / 2 <= 72 && (b[2] + b[3]) / 2 >= -32 && (b[2] + b[3]) / 2 <= 45);
+/* Land cover as the region was built: CORINE is the source meant for Europe; while the EEA server is down WorldCover stands in.
+   Outside Europe WorldCover is the source. */
 function lcSource(t) {
   t = t || "land cover";
-  return /^ESA WorldCover/.test(t) && !/^CORINE/.test(t)
+  if (!/^ESA WorldCover/.test(t) || /^CORINE/.test(t)) return t;
+  return inEurope(R && R.bbox)
     ? `CORINE Land Cover 2018 (EEA, 100 m) inside Europe, with forest types, farmland, wetland and coastal classes. The EEA server is temporarily down, so this region uses ${t} until it is built again with CORINE.`
     : t;
+}
+/* 9.572–10.257° N, 84.603–83.686° W */
+function coordText(b) {
+  if (!b) return "";
+  const part = (a, z, pos, neg) => a < 0 && z < 0 ? `${(-a).toFixed(3)}–${(-z).toFixed(3)}° ${neg}` : a >= 0 && z >= 0 ? `${a.toFixed(3)}–${z.toFixed(3)}° ${pos}`
+    : `${(-a).toFixed(3)}° ${neg}–${z.toFixed(3)}° ${pos}`;
+  return `${part(b[0], b[1], "N", "S")}, ${part(b[2], b[3], "E", "W")}`;
 }
 function readoutBox(e) {
   const v = sample(e.x, e.y);
   if (!v) return Object.keys(VAL).length ? `<div class="box"><div class="t">At this location</div><div class="small dimtxt">Place it on the terrain to read the local values.</div></div>` : "";
-  const row = (lab, arr, f) => arr ? `<div class="rk">${lab}</div>` + arr.map((x, i) => `<div class="rv ${i === P ? "on" : ""}">${f(x)}</div>`).join("") : "";
+  /* the unit goes with the row's name, so three numbers fit side by side in the narrow panel */
+  const row = (lab, arr, f, u) => arr ? `<div class="rk">${lab} <span class="u">${u}</span></div>` + arr.map((x, i) => `<div class="rv ${i === P ? "on" : ""}">${f(x)}</div>`).join("") : "";
   const grid = v.t || v.pa ? `<div class="rgrid"><div></div>${PER.map((p, i) => `<div class="rh ${i === P ? "on" : ""}">${p}</div>`).join("")}
-      ${row("Temperature", v.t, x => x.toFixed(1) + " °C")}${row("Rain per year", v.pa, x => Math.round(x) + " mm")}${row("Summer rain", v.ps, x => Math.round(x) + " mm")}</div>` : "";
+      ${row("Temperature", v.t, x => x.toFixed(1), "°C")}${row("Rain per year", v.pa, x => Math.round(x), "mm")}${row("Summer rain", v.ps, x => Math.round(x), "mm")}</div>` : "";
   const facts = [v.lc ? esc(v.lc) : "", v.flood ? "valley floor by water" : "", v.elev != null ? `about ${Math.round(v.elev)}&nbsp;m` : ""].filter(Boolean).join(" · ");
   return `<div class="box"><div class="t">At this location · ${esc(SCN)}</div>${grid}
     ${facts ? `<div class="small dimtxt" style="margin-top:7px">Land cover: ${facts}</div>` : ""}</div>`;
 }
 let ccOpen = null;   // climate check opened or closed by hand (null = open only when something is flagged)
+/* The climate range of an element: minimum and maximum mean temperature and rain per year, and the source. */
+function rangeEdit(e, env, open) {
+  const v = (a, i) => env && typeof env[a][i] === "number" ? env[a][i] : "";
+  return `<details class="rng" ${open ? "open" : ""}><summary>Climate range</summary>
+      <div class="rng-g"><input type="number" data-ev="t0" value="${v("t", 0)}" placeholder="min" aria-label="Minimum °C"><input type="number" data-ev="t1" value="${v("t", 1)}" placeholder="max" aria-label="Maximum °C"><span>°C</span>
+      <input type="number" data-ev="p0" value="${v("p", 0)}" placeholder="min" aria-label="Minimum mm"><input type="number" data-ev="p1" value="${v("p", 1)}" placeholder="max" aria-label="Maximum mm"><span>mm</span></div>
+      <input id="envSrc" placeholder="Source for this range" value="${esc((e.env && e.env.src) || "")}"></details>`;
+}
 function climateBox(e) {
   const ck = climateCheck(e);
   if (!ck) return "";
   if (ck.kind === "managed") return `<div class="box"><div class="t">Climate check</div><div class="small">Human-managed: it changes through decisions (irrigation, crop choice, abandonment) more than through climate. Which driver would change it?</div></div>`;
   if (ck.kind === "water") return `<div class="box"><div class="t">Climate check</div><div class="small">Depends on its water regime more than on climate alone. Link it to hydrology and to drivers.</div></div>`;
+  if (ck.kind === "norange") return `<div class="box cc"><div class="t">Climate check</div><div class="small">No climate range is set for this group yet. Enter the range of mean temperature and rain per year it grows in, with its source, and it is checked in every period.</div>${rangeEdit(e, ck.env, true)}</div>`;
   const per = [0, 1, 2].map(i => `<span class="${ck.out[i] ? "viol" : ""} ${i === P ? "cur" : ""}">${PER[i]}: ${!presentAt(e, i) ? "not present" : ck.out[i] ? (ck.kind === "range" ? ck.why[i] : "below threshold") : "inside"}</span>`).join("<br>");
   let viz;
   if (ck.kind === "range") {
-    const X = t => 20 + t / 20 * 230, Y = p => 130 - (p - 300) / 1200 * 115;
-    const rect = (en, st, fill, lbl) => { const x = X(Math.max(0, en.t[0])), x2 = X(Math.min(20, en.t[1])), y = Y(Math.min(1500, en.p[1])), y2 = Y(Math.max(300, en.p[0])); return `<rect x="${x}" y="${y}" width="${x2 - x}" height="${y2 - y}" ${st} fill="${fill}"/><text x="${x + 3}" y="${y + 10}" font-size="9" fill="#777">${lbl}</text>`; };
+    /* the axes reach as far as the range and the values need (0-20 °C and 300-1500 mm at least), so a tropical group fits */
+    const ts = [ck.env.t[0], ck.env.t[1], ...ck.v.t], ps = [ck.env.p[0], ck.env.p[1], ...ck.v.pa];
+    const T0 = Math.min(0, Math.floor(Math.min(...ts) / 5) * 5), T1 = Math.max(20, Math.ceil(Math.max(...ts) / 5) * 5);
+    const P0 = Math.min(300, Math.floor(Math.min(...ps) / 100) * 100), P1 = Math.max(1500, Math.ceil(Math.max(...ps) / 500) * 500);
+    const ct = t => Math.min(T1, Math.max(T0, t)), cp = p => Math.min(P1, Math.max(P0, p));
+    const X = t => 20 + (ct(t) - T0) / (T1 - T0) * 230, Y = p => 130 - (cp(p) - P0) / (P1 - P0) * 115;
+    const rect = (en, st, fill, lbl) => { const x = X(en.t[0]), x2 = X(en.t[1]), y = Y(en.p[1]), y2 = Y(en.p[0]); return `<rect x="${x}" y="${y}" width="${Math.max(0, x2 - x)}" height="${Math.max(0, y2 - y)}" ${st} fill="${fill}"/><text x="${x + 3}" y="${y + 10}" font-size="9" fill="#777">${lbl}</text>`; };
     let others = ""; for (const c in CLIMATE_RANGE) if (c !== e.code) others += rect(CLIMATE_RANGE[c], 'stroke="#bbb" stroke-dasharray="3 3"', "none", c);
-    const pts = [0, 1, 2].map(i => [X(Math.min(20, Math.max(0, ck.v.t[i]))), Y(Math.max(300, Math.min(1500, ck.v.pa[i])))]);
+    const pts = [0, 1, 2].map(i => [X(ck.v.t[i]), Y(ck.v.pa[i])]);
     viz = `<svg viewBox="0 0 260 150" width="100%" class="cviz">${others}${rect(ck.env, 'stroke="#4a7a4a"', "rgba(74,122,74,.12)", e.code)}
       <polyline points="${pts.map(p => p.join(",")).join(" ")}" fill="none" stroke="#6a4fb3" stroke-width="1.5"/>
       ${pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="${i === P ? 5 : 3.5}" fill="${ck.out[i] ? "#6a4fb3" : "#fff"}" stroke="#6a4fb3" stroke-width="1.5"/>`).join("")}
       <line x1="20" y1="130" x2="250" y2="130" stroke="#999"/><line x1="20" y1="15" x2="20" y2="130" stroke="#999"/>
-      <text x="20" y="143" font-size="9" fill="#888">0</text><text x="226" y="143" font-size="9" fill="#888">20 °C</text><text x="24" y="12" font-size="9" fill="#888">1500 mm</text><text x="24" y="127" font-size="9" fill="#888">300</text></svg>`;
+      <text x="20" y="143" font-size="9" fill="#888">${T0}</text><text x="250" y="143" font-size="9" fill="#888" text-anchor="end">${T1} °C</text><text x="24" y="12" font-size="9" fill="#888">${P1} mm</text><text x="24" y="127" font-size="9" fill="#888">${P0}</text></svg>`;
   } else {
     viz = `<div class="tv" style="margin:4px 0 6px">${ck.v.ps.map((p, i) => `<div><div class="v" style="color:${ck.out[i] ? "#6a4fb3" : "#161616"}">${Math.round(p)}</div><div class="p">${PER[i]}</div></div>`).join("")}</div><div class="src" style="margin:0 0 6px">Summer rainfall in mm · permanent flow needs about ${ck.sm.min} mm</div>`;
   }
   const sug = ck.first < 0 ? ""
     : `<div class="small" style="margin-top:8px">${ck.kind === "summer" ? `Permanent flow is in doubt from ${PER[ck.first]}. It may become:` : `Leaves its range in ${PER[ck.first]}.${ck.cands.length ? " Groups that fit the new climate:" : " No group in the list fits."}`}</div><div class="row" style="margin-top:6px">${ck.cands.map(c => `<button class="btn" data-tr="${c}">→ ${c}</button>`).join("")}</div>`;
-  const edit = ck.kind === "range" ? `<details class="rng"><summary>Climate range</summary>
-      <div class="rng-g"><input type="number" data-ev="t0" value="${ck.env.t[0]}" aria-label="Minimum °C"><input type="number" data-ev="t1" value="${ck.env.t[1]}" aria-label="Maximum °C"><span>°C</span>
-      <input type="number" data-ev="p0" value="${ck.env.p[0]}" aria-label="Minimum mm"><input type="number" data-ev="p1" value="${ck.env.p[1]}" aria-label="Maximum mm"><span>mm</span></div>
-      <input id="envSrc" placeholder="Source for this range" value="${esc((e.env && e.env.src) || "")}"></details>` : "";
+  const edit = ck.kind === "range" ? rangeEdit(e, ck.env, false) : "";
   const open = ccOpen === null ? ck.first >= 0 : ccOpen;
   const head = ck.first < 0 ? "inside its range" : `<span class="viol">${ck.kind === "range" ? "leaves its range in" : "flow in doubt from"} ${PER[ck.first]}</span>`;
   return `<details class="box cc" ${open ? "open" : ""}><summary><span class="t">Climate check</span> · ${head}</summary>${viz}<div class="perlist">${per}</div>${sug}${edit}</details>`;
@@ -441,8 +464,9 @@ function inspector() {
     $$("#iTaxon button").forEach(b => b.onclick = () => { e.taxon = b.dataset.t; save(); render(); inspector(); buildLib(); });
     const cc = $("#inspector .cc"); if (cc) cc.addEventListener("toggle", () => { ccOpen = cc.open; });
     $$("#inspector [data-tr]").forEach(b => b.onclick = () => transitionTo(e, b.dataset.tr, climateCheck(e).first));
-    $$("#inspector [data-ev]").forEach(inp => inp.onchange = () => { const en = JSON.parse(JSON.stringify(rangeOf(e))), k = inp.dataset.ev, v = +inp.value; (k[0] === "t" ? en.t : en.p)[+k[1]] = v; en.src = (e.env && e.env.src) || ""; e.env = en; save(); render(); inspector(); const d = $("#inspector .rng"); if (d) d.open = true; });
-    const es = $("#envSrc"); if (es) es.oninput = ev => { e.env = JSON.parse(JSON.stringify(rangeOf(e))); e.env.src = ev.target.value; save(true); };
+    const baseRange = () => JSON.parse(JSON.stringify(rangeOf(e) || { t: [null, null], p: [null, null] }));
+    $$("#inspector [data-ev]").forEach(inp => inp.onchange = () => { const en = baseRange(), k = inp.dataset.ev, v = inp.value.trim() === "" ? null : +inp.value; (k[0] === "t" ? en.t : en.p)[+k[1]] = v; en.src = (e.env && e.env.src) || ""; e.env = en; save(); render(); inspector(); const d = $("#inspector .rng"); if (d) d.open = true; });
+    const es = $("#envSrc"); if (es) es.oninput = ev => { e.env = baseRange(); e.env.src = ev.target.value; save(true); };
     const vu = $("#iVuln"); if (vu) vu.onchange = ev => { e.vuln = +ev.target.value; save(); render(); inspector(); };
     wireThresholds(e);
     if (e.kind === "species") {
@@ -519,21 +543,21 @@ function openSources() {
   o.innerHTML = `<div class="rp"><div class="rp-head"><div><h1>Data and references</h1><div class="rp-sub">${esc(R.name)}${R.extent ? " · " + R.extent : ""}</div></div>
       <div class="row noprint"><button class="btn dark" id="rpClose">Close</button></div></div>
     ${R.sample ? `<p class="note">The climate values of this block are sample data.</p>` : ""}
-    <h2>This block</h2><table class="stack"><tbody>
-      ${row("Extent", R.extent)}${row("Coordinates", b ? `${b[0].toFixed(3)}–${b[1].toFixed(3)}° N, ${b[2].toFixed(3)}–${b[3].toFixed(3)}° E` : "")}${row("Map projection", R.crs)}
+    <h2>This block</h2><table class="stack kv"><tbody>
+      ${row("Extent", R.extent)}${row("Coordinates", coordText(b))}${row("Map projection", R.crs)}
       ${row("View", cam.elevation ? `Orthographic, ${cam.elevation}° above the horizon, turned ${cam.azimuth}° west of north. Heights exaggerated ${(+cam.vertical_exaggeration).toFixed(1)}× (${Math.round(cam.lowest_m)} to ${Math.round(cam.highest_m)} m).` : "")}
       ${row("Scenarios", R.scenarioLabels.map(l => l + " (" + SCENARIOS.find(x => x.label === l).name + ")").join(", "))}
       ${row("Package made", R.generated)}</tbody></table>
-    <h2>Transitions</h2><table class="stack"><tbody>
+    <h2>Transitions</h2><table class="stack kv"><tbody>
       ${row("Seminar", SEMINAR.code)}${row("Authors", SEMINAR.authors)}</tbody></table>
-    <h2>Layers</h2><table class="stack"><tbody>
+    <h2>Layers</h2><table class="stack kv"><tbody>
       ${row("Terrain", src.base, 1)}${hasLayer("efg") ? `<tr><td><b>Ecosystems</b></td><td>Data: ${esc(lcText.replace(/\.$/, ""))}${fn(...lcN)}; mean temperature and summer rain from CHELSA V2.1${fn(4)}; valley floors and rivers from the terrain. Classification: IUCN Global Ecosystem Typology functional groups${fn(5, 6)}, assigned to the data by rule, not taken from a mapped product, so check them against the ground.</td></tr>` : ""}${row("Vegetation", lcText, ...lcN)}${row("Temperature", src.temp, 4, 7)}${hasLayer("prec") ? row("Precipitation", src.prec, 4, 7) : ""}${row("Hydrology", src.hydro, 8)}
       ${row("Species", (R.species ? R.species.source + " Fetched " + (R.species.fetched || "") + ". " : "Live query of GBIF occurrence records inside the block. ") + "Most-recorded species first; records show where people looked, not everything that lives here.", 9)}
-      ${row("Values under an element", src.readout, 4)}
+      ${row("Values under an element", (src.readout || "").replace(/^Values under the element:\s*/i, "").replace(/^./, c => c.toUpperCase()), 4)}
       ${hasLayer("towns") ? (R.towns && R.towns.length && !R.towns[0].source ? row("Settlements", "Towns over a size you choose, and every seat of a district or higher: name, people and seat of government. Built-up land from the land cover.", 8, ...lcN) : row("Settlements", (R.towns && R.towns.length ? R.towns[0].source + " " : "") + "Built-up land from the land cover.", ...lcN)) : ""}
       ${R.layers.temp.some(Boolean) ? row("Isotherm (Advanced)", "Lines of equal yearly mean temperature, drawn from the temperature values of the scenario on view; their height is read from the terrain under them.", 4, 1) : ""}
       ${R.values.elev ? row("Sea level (Advanced)", "Land below a chosen rise of the global mean sea level that is open to the sea, from the terrain model in 0.1 m steps. The marks are the median projections for 2100, measured from 1995–2014. No dikes, no sinking ground, no storm surge.", 1, 7) : ""}</tbody></table>
-    <p class="note">Temperature and precipitation are 30-year averages: 1981–2010 observed, 2041–2070 and 2071–2100 projected under the chosen IPCC scenario.${fn(7)} Between two periods the time slider blends the maps for the eye; the values and the network always belong to one of the three periods. Yearly precipitation changes little in most of Europe; the warmest quarter (“Summer”) changes more. Change in vegetation, water, species and human systems is argued in the network, with its evidence marked as observed, projected, inferred or proposed. Climate ranges of the ecosystem groups are rough defaults and should be replaced with sourced values.</p>
+    <p class="note">Temperature and precipitation are 30-year averages: 1981–2010 observed, 2041–2070 and 2071–2100 projected under the chosen IPCC scenario.${fn(7)} Between two periods the time slider blends the maps for the eye; the values and the network always belong to one of the three periods. “Summer rain” is the rain of the warmest three months of the year${inEurope(R.bbox) ? "; in most of Europe it changes more than the rain of the whole year" : ""}. Change in vegetation, water, species and human systems is argued in the network, with its evidence marked as observed, projected, inferred or proposed. Only ${Object.keys(CLIMATE_RANGE).join(", ").replace(/, ([^,]*)$/, " and $1")} come with a climate range, and those are rough defaults: replace them with sourced values, and enter the range of any other group in its panel.</p>
     ${R.warnings.length ? `<h2>Notes from the generator</h2><ul>${R.warnings.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
     <h2>References</h2><ol class="refs">
       <li id="ref1">OpenGeoHub. <i>GEDTM30 v1.2: Global Ensemble Digital Terrain Model, 30 m.</i> OpenLandMap. Bare-earth terrain of the block and its surroundings.</li>
@@ -593,9 +617,9 @@ function reportHTML() {
     <h2>Risk by period</h2>${rows(S.entities.filter(e => e.kind !== "driver" && [0, 1, 2].some(p => riskOf(e, p).lvl >= 0)), [["Element", name],
       ["Vulnerability", e => `<select class="rsel" data-e="${e.id}" data-f="vuln">${opt([1, 2, 3].map(v => [v, LEVELS[v]]), e.vuln, x => x[0])}</select>`]].concat(PER.map((p, i) => [p, e => { const k = riskOf(e, i), l = k.lvl; return l < 0 ? "–" : `<span class="lvl" style="background:${LEVEL_COLORS[l]};color:${l > 1 ? "#fff" : "#222"}">${LEVELS[l]}</span>${k.inh > k.own.lvl ? `<span class="via"> via ${esc(nameOf(k.from.e))}</span>` : ""}`; }])))}
     ${reportAdvanced()}
-    <h2>This block</h2><table class="stack"><tbody>
+    <h2>This block</h2><table class="stack kv"><tbody>
       <tr><td><b>Region</b></td><td>${esc(R.name)}${R.extent ? " · " + R.extent : ""}</td></tr>
-      <tr><td><b>Coordinates</b></td><td>${bb ? `${bb[0].toFixed(3)}–${bb[1].toFixed(3)}° N, ${bb[2].toFixed(3)}–${bb[3].toFixed(3)}° E` : "–"} <span class="dimtxt">· the area GBIF searches for species</span></td></tr>
+      <tr><td><b>Coordinates</b></td><td>${bb ? coordText(bb) : "–"} <span class="dimtxt">· the area GBIF searches for species</span></td></tr>
       <tr><td><b>Scenario</b></td><td>${esc(SCN)} · ${esc((SCENARIOS.find(x => x.label === SCN) || {}).name || "")}</td></tr></tbody></table>
     <h2>Notes and commentary</h2>
     <textarea class="rnotes noprint" id="rpNotes" placeholder="Anything the tables don't say: observations, open questions, sources still to find, a commentary on the network as a whole">${esc(S.notes || "")}</textarea>

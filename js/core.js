@@ -177,13 +177,14 @@ const relActiveAt = (r, p) => r.int[p] > 0 && presentAt(byId(r.from), p) && pres
 
 /* ---------- climate check (ecosystems only) ---------- */
 function rangeOf(e) { return e.env || CLIMATE_RANGE[e.code] || null; }
+const fullRange = env => !!env && [env.t[0], env.t[1], env.p[0], env.p[1]].every(x => typeof x === "number" && isFinite(x));
 function inRange(env, t, p) { return t >= env.t[0] && t <= env.t[1] && p >= env.p[0] && p <= env.p[1]; }
 function climateCheck(e) {
   if (e.kind !== "efg") return null;
   const v = sample(e.x, e.y);
   if (!v) return null;
   const env = rangeOf(e);
-  if (env && v.t && v.pa) {
+  if (fullRange(env) && v.t && v.pa) {
     const out = [0, 1, 2].map(i => presentAt(e, i) && !inRange(env, v.t[i], v.pa[i]));
     const why = [0, 1, 2].map(i => !out[i] ? "" : v.t[i] > env.t[1] ? "too warm" : v.t[i] < env.t[0] ? "too cold" : v.pa[i] < env.p[0] ? "too dry" : "too wet");
     const first = out.indexOf(true);
@@ -196,7 +197,10 @@ function climateCheck(e) {
     const first = out.indexOf(true);
     return { kind: "summer", sm, v, out, first, cands: first < 0 ? [] : [sm.to] };
   }
-  return { kind: /^T7|^F3|^MT3/.test(e.code) ? "managed" : "water", v };
+  if (/^T7|^F3|^MT3/.test(e.code)) return { kind: "managed", v };
+  /* a land ecosystem whose climate range is not set yet: the student enters it, with its source */
+  if (/^T[1-6]\./.test(e.code)) return { kind: "norange", v, env };
+  return { kind: "water", v };
 }
 
 /* ---------- pressure and risk ----------

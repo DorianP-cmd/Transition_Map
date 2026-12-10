@@ -375,11 +375,13 @@ function startLink(e, ev) {
   mv(ev);
 }
 function select(s) {
-  if (!s || !sel || s.id !== sel.id) ccOpen = null;
+  const other = !s || !sel || s.id !== sel.id || s.t !== sel.t;
+  if (other) ccOpen = null;
   if (s && s.t !== "m") msel.clear();
   sel = s;
   if (!s || s.t !== "e") trace = null;
   render(); inspector(); toolbar();
+  if (other) { const a = $("aside.right"); if (a) a.scrollTop = 0; }   // a new selection opens at the top of its panel
 }
 function setConnect(on, fromId) {
   connect = on; connectFrom = on ? (fromId || null) : null;

@@ -842,17 +842,36 @@ function townsLegend() {
     <div class="tw-leg"><svg width="226" height="56" font-family="Inter,Arial" font-size="10.5" fill="#555" aria-hidden="true">${leg}
       <circle cx="132" cy="24" r="7" fill="#fff" stroke="#161616" stroke-width="1.2"/><circle cx="132" cy="24" r="10" fill="none" stroke="#161616"/><text x="147" y="15">seat of a</text><text x="147" y="27">district</text><text x="147" y="39">or higher</text></svg>
       <label class="tw-bu"><input type="checkbox" id="twBuilt" ${TOWNS.built ? "checked" : ""}><i></i>Built-up land, from the land cover</label></div>
-    ${R.towns && R.towns.length ? "" : `<div class="hintline">This region has no town list yet: it comes with the next build of the region.</div>`}`;
+    ${townsHint()}`;
+}
+function refreshTownsHint() {
+  const leg = $("#twMin") && $("#twMin").closest(".ldet"); if (!leg) return;
+  const old = leg.querySelector(".hintline"), h = townsHint();
+  if (old) old.remove();
+  if (h) leg.insertAdjacentHTML("beforeend", h);
+}
+/* why no town shows: none in the list, the list could not be fetched, or none passes the size chosen */
+function townsHint() {
+  const line = t => `<div class="hintline">${t}</div>`;
+  if (!(R.towns && R.towns.length)) {
+    const v = (/(\d+)\.(\d+)/.exec(R.generator || "") || []).slice(1).map(Number);
+    if ((R.warnings || []).some(w => /town list/i.test(w)) || !v.length || v[0] < 1 || (v[0] === 1 && v[1] < 9))
+      return line("This region has no town list yet: it comes with the next build of the region.");
+    return line("No town in this block has 20,000 people or more, or is the seat of a district.");
+  }
+  if (townsShown().length) return "";
+  const big = R.towns.slice().sort((a, b) => b.pop - a.pop)[0];
+  return line(`No town here passes this size. The largest, ${esc(big.name)}, has about ${(Math.round(big.pop / 1000) * 1000).toLocaleString("en-GB")} people.`);
 }
 function wireTownsLegend() {
   const m = $("#twMin"), s = $("#twSeats"), b = $("#twBuilt");
   const keep = () => { try { localStorage.setItem(TOWN_KEY, JSON.stringify(TOWNS)); } catch (_) {} };
   if (m) {
-    m.oninput = () => { const v = parseFloat(m.value); if (isFinite(v) && v >= 0) { TOWNS.min = Math.round(v * 1000); render(); } };
+    m.oninput = () => { const v = parseFloat(m.value); if (isFinite(v) && v >= 0) { TOWNS.min = Math.round(v * 1000); render(); refreshTownsHint(); } };
     m.onchange = () => { m.value = TOWNS.min / 1000; keep(); };
     m.onkeydown = ev => { if (ev.key === "Enter") m.blur(); };
   }
-  if (s) s.onchange = () => { TOWNS.seats = s.checked; keep(); render(); };
+  if (s) s.onchange = () => { TOWNS.seats = s.checked; keep(); render(); refreshTownsHint(); };
   if (b) b.onchange = () => { TOWNS.built = b.checked; keep(); applyLayers(); };
 }
 function townNotes(id) { S.towns = S.towns || {}; return S.towns[id] || (S.towns[id] = { known: "", link: "", src: "" }); }
