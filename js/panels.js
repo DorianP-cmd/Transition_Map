@@ -330,9 +330,7 @@ function readoutBox(e) {
   const grid = v.t || v.pa ? `<div class="rgrid"><div></div>${PER.map((p, i) => `<div class="rh ${i === P ? "on" : ""}">${p}</div>`).join("")}
       ${row("Temperature", v.t, x => x.toFixed(1) + " °C")}${row("Rain per year", v.pa, x => Math.round(x) + " mm")}${row("Summer rain", v.ps, x => Math.round(x) + " mm")}</div>` : "";
   const facts = [v.lc ? esc(v.lc) : "", v.flood ? "valley floor by water" : "", v.elev != null ? `about ${Math.round(v.elev)}&nbsp;m` : ""].filter(Boolean).join(" · ");
-  const eco = efgLine(v);
   return `<div class="box"><div class="t">At this location · ${esc(SCN)}</div>${grid}
-    ${eco ? `<div class="small" style="margin-top:8px"><div class="dimtxt" style="margin-bottom:2px">Ecosystem (IUCN, assigned by rule)</div>${eco}</div>` : ""}
     ${facts ? `<div class="small dimtxt" style="margin-top:7px">Land cover: ${facts}</div>` : ""}</div>`;
 }
 let ccOpen = null;   // climate check opened or closed by hand (null = open only when something is flagged)
