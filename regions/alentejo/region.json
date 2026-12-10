@@ -1,8 +1,8 @@
 {
  "format": "transitions-atlas-region",
  "version": 1,
- "generator": "make_regions 1.9",
- "generated": "2026-12-09",
+ "generator": "make_regions 1.9.2",
+ "generated": "2026-12-10",
  "id": "alentejo",
  "name": "Alentejo, Portugal",
  "student": "",
@@ -196,6 +196,12 @@
    "file": "data_landcover.png",
    "elevation_scale": 4,
    "channels": "R = class index, G = valley floor or water (0/1), B = elevation / elevation_scale"
+  },
+  "elevation": {
+   "file": "data_elevation.png",
+   "scale": 0.1,
+   "offset": -1000.0,
+   "channels": "R × 256 + G = (elevation − offset) / scale"
   }
  },
  "temperature_scale": {
@@ -400,7 +406,7 @@
   },
   {
    "index": 5,
-   "name": "Heath and scrub",
+   "name": "Moors and heathland",
    "color": [
     150,
     160,
@@ -420,7 +426,7 @@
   },
   {
    "index": 7,
-   "name": "Bare rock and sparse vegetation",
+   "name": "Bare rock",
    "color": [
     190,
     186,
@@ -440,7 +446,7 @@
   },
   {
    "index": 9,
-   "name": "Inland wetland",
+   "name": "Inland marsh",
    "color": [
     120,
     160,
@@ -450,7 +456,7 @@
   },
   {
    "index": 10,
-   "name": "Coastal wetland",
+   "name": "Salt marsh",
    "color": [
     160,
     190,
@@ -547,6 +553,116 @@
     76
    ],
    "share": 18.9
+  },
+  {
+   "index": 20,
+   "name": "Peat bog",
+   "color": [
+    150,
+    128,
+    140
+   ],
+   "share": 0.0
+  },
+  {
+   "index": 21,
+   "name": "Coastal lagoon",
+   "color": [
+    120,
+    180,
+    200
+   ],
+   "share": 0.0
+  },
+  {
+   "index": 22,
+   "name": "Estuary",
+   "color": [
+    90,
+    160,
+    205
+   ],
+   "share": 0.0
+  },
+  {
+   "index": 23,
+   "name": "Rice field",
+   "color": [
+    190,
+    214,
+    150
+   ],
+   "share": 0.0
+  },
+  {
+   "index": 24,
+   "name": "Beach, dune and sand",
+   "color": [
+    236,
+    222,
+    180
+   ],
+   "share": 0.0
+  },
+  {
+   "index": 25,
+   "name": "Salt works",
+   "color": [
+    226,
+    200,
+    214
+   ],
+   "share": 0.0
+  },
+  {
+   "index": 26,
+   "name": "Intertidal flat",
+   "color": [
+    196,
+    190,
+    170
+   ],
+   "share": 0.0
+  },
+  {
+   "index": 27,
+   "name": "Transitional woodland-shrub",
+   "color": [
+    122,
+    152,
+    96
+   ],
+   "share": 0.0
+  },
+  {
+   "index": 28,
+   "name": "Agro-forestry (montado, dehesa)",
+   "color": [
+    170,
+    176,
+    100
+   ],
+   "share": 0.0
+  },
+  {
+   "index": 29,
+   "name": "Sparsely vegetated",
+   "color": [
+    206,
+    200,
+    178
+   ],
+   "share": 0.0
+  },
+  {
+   "index": 30,
+   "name": "Burnt area",
+   "color": [
+    120,
+    100,
+    92
+   ],
+   "share": 0.0
   }
  ],
  "ecosystem_classes": [
@@ -574,7 +690,7 @@
   },
   {
    "code": "TF1.2",
-   "name": "Subtropical-temperate forested wetlands (floodplain forest)",
+   "name": "Subtropical/temperate forested wetlands",
    "color": [
     63,
     176,
@@ -584,19 +700,19 @@
    "index": 2
   },
   {
-   "code": "T3.3",
-   "name": "Cool temperate heathlands",
+   "code": "T3.2",
+   "name": "Seasonally dry temperate heath and shrublands",
    "color": [
-    190,
-    110,
-    140
+    150,
+    130,
+    50
    ],
    "share": 2.0,
    "index": 3
   },
   {
    "code": "T3.4",
-   "name": "Rocky pavements, lava flows and screes",
+   "name": "Young rocky pavements, lava flows and screes",
    "color": [
     178,
     166,
@@ -677,12 +793,11 @@
   "vegetation": "ESA WorldCover 2021, 10 m, resampled to 100 m (forest types are not distinguished)",
   "hydrology": "Rivers and canals: OpenStreetMap contributors (ODbL). Lakes and sea: land cover. Valley floors: terrain within 1.2 km of a river and less than 3 m above it.",
   "temperature": "CHELSA V2.1 climatologies (Karger et al.), about 1 km. 1981–2010 observed; 2041–2070 and 2071–2100 SSP3-7.0, mean of 5 CMIP6 models (GFDL-ESM4, IPSL-CM6A-LR, MPI-ESM1-2-HR, MRI-ESM2-0, UKESM1-0-LL). The same models also give SSP1-2.6 and SSP5-8.5, chosen in the tool.",
+  "towns": "Towns over 20,000 people and every seat of a district or higher: OpenStreetMap contributors (ODbL); people as tagged there, seat of government from the capital tag.",
   "precipitation": "CHELSA V2.1 climatologies (Karger et al.), about 1 km. 1981–2010 observed; 2041–2070 and 2071–2100 SSP3-7.0, mean of 5 CMIP6 models (GFDL-ESM4, IPSL-CM6A-LR, MPI-ESM1-2-HR, MRI-ESM2-0, UKESM1-0-LL). The same models also give SSP1-2.6 and SSP5-8.5, chosen in the tool.",
   "terrain": "Blender render (Cycles, orthographic) of GEDTM30 v1.2 bare-earth terrain model, 30 m (OpenLandMap / OpenGeoHub).",
   "readout": "Values under the element: CHELSA V2.1, for the scenario chosen in the tool; land cover and elevation from the layers above.",
-  "ecosystems": "IUCN Global Ecosystem Typology functional groups, assigned by rule from land cover, mean temperature, valley floors and rivers. Assigned, not mapped: check them against the ground.",
-  "landscape": "Blender render of the land cover (ESA WorldCover 2021) on the terrain.",
-  "context": "Blender render of the surrounding terrain (the same clay and light as the excerpt)."
+  "ecosystems": "IUCN Global Ecosystem Typology functional groups (v2.1), assigned by rule from land cover, temperature and rainfall, valley floors, rivers and the coast. Assigned, not mapped: check them against the ground."
  },
  "warnings": [],
  "geometry": {
@@ -705,6 +820,19 @@
   "look": "continuous",
   "heights": "23529f4c541d07712ea4388963113209"
  },
+ "towns": [
+  {
+   "name": "Évora",
+   "pop": 40455,
+   "seat": true,
+   "capital": "6",
+   "u": 834.7,
+   "v": 374.3,
+   "elev": 297,
+   "hidden": false,
+   "wikidata": "Q179948"
+  }
+ ],
  "outline": [],
  "block_outline": [
   [

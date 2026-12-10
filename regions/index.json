@@ -7,53 +7,6 @@
     100.0,
     75.0
    ],
-   "stamp": "2026-12-09-1.9-blender-27314348",
-   "bytes": 27314348,
-   "files": [
-    "data_ecosystems.png",
-    "data_landcover.png",
-    "data_rain_summer.png",
-    "data_rain_summer_ssp126.png",
-    "data_rain_summer_ssp585.png",
-    "data_rain_year.png",
-    "data_rain_year_ssp126.png",
-    "data_rain_year_ssp585.png",
-    "data_temperature.png",
-    "data_temperature_ssp126.png",
-    "data_temperature_ssp585.png",
-    "layer_context.png",
-    "layer_ecosystems.png",
-    "layer_fade.png",
-    "layer_grid.png",
-    "layer_hydrology.png",
-    "layer_landscape.png",
-    "layer_precipitation_1981-2010.png",
-    "layer_precipitation_2041-2070.png",
-    "layer_precipitation_2041-2070_ssp126.png",
-    "layer_precipitation_2041-2070_ssp585.png",
-    "layer_precipitation_2071-2100.png",
-    "layer_precipitation_2071-2100_ssp126.png",
-    "layer_precipitation_2071-2100_ssp585.png",
-    "layer_precipitation_summer_1981-2010.png",
-    "layer_precipitation_summer_2041-2070.png",
-    "layer_precipitation_summer_2041-2070_ssp126.png",
-    "layer_precipitation_summer_2041-2070_ssp585.png",
-    "layer_precipitation_summer_2071-2100.png",
-    "layer_precipitation_summer_2071-2100_ssp126.png",
-    "layer_precipitation_summer_2071-2100_ssp585.png",
-    "layer_sides.png",
-    "layer_temperature_1981-2010.png",
-    "layer_temperature_2041-2070.png",
-    "layer_temperature_2041-2070_ssp126.png",
-    "layer_temperature_2041-2070_ssp585.png",
-    "layer_temperature_2071-2100.png",
-    "layer_temperature_2071-2100_ssp126.png",
-    "layer_temperature_2071-2100_ssp585.png",
-    "layer_terrain.png",
-    "layer_vegetation.png",
-    "region.json",
-    "species.json"
-   ],
    "center": [
     -7.75,
     38.5
@@ -63,19 +16,12 @@
     38.8423,
     -8.3265,
     -7.1682
-   ]
-  },
-  {
-   "id": "almeria",
-   "name": "Almería and Tabernas, Spain",
-   "extent_km": [
-    100.0,
-    75.0
    ],
-   "stamp": "2026-12-09-1.9-blender-30243083",
-   "bytes": 30243083,
+   "stamp": "2026-12-10-1.9.2-blender-28221225",
+   "bytes": 28221225,
    "files": [
     "data_ecosystems.png",
+    "data_elevation.png",
     "data_landcover.png",
     "data_rain_summer.png",
     "data_rain_summer_ssp126.png",
@@ -118,6 +64,14 @@
     "layer_vegetation.png",
     "region.json",
     "species.json"
+   ]
+  },
+  {
+   "id": "almeria",
+   "name": "Almería and Tabernas, Spain",
+   "extent_km": [
+    100.0,
+    75.0
    ],
    "center": [
     -2.4,
@@ -128,19 +82,12 @@
     37.3094,
     -2.962,
     -1.8333
-   ]
-  },
-  {
-   "id": "camargue",
-   "name": "Camargue, France",
-   "extent_km": [
-    100.0,
-    75.0
    ],
-   "stamp": "2026-12-09-1.9-blender-23067090",
-   "bytes": 23067090,
+   "stamp": "2026-12-10-1.9.2-blender-31079994",
+   "bytes": 31079994,
    "files": [
     "data_ecosystems.png",
+    "data_elevation.png",
     "data_landcover.png",
     "data_rain_summer.png",
     "data_rain_summer_ssp126.png",
@@ -183,6 +130,14 @@
     "layer_vegetation.png",
     "region.json",
     "species.json"
+   ]
+  },
+  {
+   "id": "camargue",
+   "name": "Camargue, France",
+   "extent_km": [
+    100.0,
+    75.0
    ],
    "center": [
     4.58,
@@ -193,19 +148,12 @@
     43.9241,
     3.9559,
     5.2117
-   ]
-  },
-  {
-   "id": "finnish-lakeland",
-   "name": "Finnish Lakeland, Finland",
-   "extent_km": [
-    100.0,
-    75.0
    ],
-   "stamp": "2026-12-09-1.9-blender-29192603",
-   "bytes": 29192603,
+   "stamp": "2026-12-10-1.9.2-blender-23574489",
+   "bytes": 23574489,
    "files": [
     "data_ecosystems.png",
+    "data_elevation.png",
     "data_landcover.png",
     "data_rain_summer.png",
     "data_rain_summer_ssp126.png",
@@ -248,6 +196,14 @@
     "layer_vegetation.png",
     "region.json",
     "species.json"
+   ]
+  },
+  {
+   "id": "finnish-lakeland",
+   "name": "Finnish Lakeland, Finland",
+   "extent_km": [
+    100.0,
+    75.0
    ],
    "center": [
     25.55,
@@ -258,19 +214,12 @@
     62.6636,
     24.5595,
     26.5209
-   ]
-  },
-  {
-   "id": "kiskunsag",
-   "name": "Kiskunság, Hungary",
-   "extent_km": [
-    100.0,
-    75.0
    ],
-   "stamp": "2026-12-09-1.9-blender-21237602",
-   "bytes": 21237602,
+   "stamp": "2026-12-10-1.9.2-blender-30071835",
+   "bytes": 30071835,
    "files": [
     "data_ecosystems.png",
+    "data_elevation.png",
     "data_landcover.png",
     "data_rain_summer.png",
     "data_rain_summer_ssp126.png",
@@ -313,6 +262,14 @@
     "layer_vegetation.png",
     "region.json",
     "species.json"
+   ]
+  },
+  {
+   "id": "kiskunsag",
+   "name": "Kiskunság, Hungary",
+   "extent_km": [
+    100.0,
+    75.0
    ],
    "center": [
     19.52,
@@ -323,19 +280,12 @@
     47.0936,
     18.8529,
     20.1802
-   ]
-  },
-  {
-   "id": "thuringian-forest",
-   "name": "Thuringian Forest, Germany",
-   "extent_km": [
-    100.0,
-    75.0
    ],
-   "stamp": "2026-12-09-1.9-blender-31536820",
-   "bytes": 31536820,
+   "stamp": "2026-12-10-1.9.2-blender-21787199",
+   "bytes": 21787199,
    "files": [
     "data_ecosystems.png",
+    "data_elevation.png",
     "data_landcover.png",
     "data_rain_summer.png",
     "data_rain_summer_ssp126.png",
@@ -378,6 +328,14 @@
     "layer_vegetation.png",
     "region.json",
     "species.json"
+   ]
+  },
+  {
+   "id": "thuringian-forest",
+   "name": "Thuringian Forest, Germany",
+   "extent_km": [
+    100.0,
+    75.0
    ],
    "center": [
     10.7,
@@ -388,19 +346,12 @@
     51.1457,
     9.9836,
     11.4265
-   ]
-  },
-  {
-   "id": "valais",
-   "name": "Valais, Switzerland",
-   "extent_km": [
-    100.0,
-    75.0
    ],
-   "stamp": "2026-12-09-1.9-blender-39377618",
-   "bytes": 39377618,
+   "stamp": "2026-12-10-1.9.2-blender-32544983",
+   "bytes": 32544983,
    "files": [
     "data_ecosystems.png",
+    "data_elevation.png",
     "data_landcover.png",
     "data_rain_summer.png",
     "data_rain_summer_ssp126.png",
@@ -443,6 +394,14 @@
     "layer_vegetation.png",
     "region.json",
     "species.json"
+   ]
+  },
+  {
+   "id": "valais",
+   "name": "Valais, Switzerland",
+   "extent_km": [
+    100.0,
+    75.0
    ],
    "center": [
     7.82,
@@ -453,19 +412,12 @@
     46.6121,
     7.1604,
     8.4724
-   ]
-  },
-  {
-   "id": "west-highlands",
-   "name": "Western Highlands, Scotland",
-   "extent_km": [
-    100.0,
-    75.0
    ],
-   "stamp": "2026-12-09-1.9-qgis-24541556",
-   "bytes": 24541556,
+   "stamp": "2026-12-10-1.9.2-blender-40659549",
+   "bytes": 40659549,
    "files": [
     "data_ecosystems.png",
+    "data_elevation.png",
     "data_landcover.png",
     "data_rain_summer.png",
     "data_rain_summer_ssp126.png",
@@ -508,6 +460,14 @@
     "layer_vegetation.png",
     "region.json",
     "species.json"
+   ]
+  },
+  {
+   "id": "west-highlands",
+   "name": "Western Highlands, Scotland",
+   "extent_km": [
+    100.0,
+    75.0
    ],
    "center": [
     -5.15,
@@ -518,6 +478,54 @@
     57.1286,
     -5.9947,
     -4.3208
+   ],
+   "stamp": "2026-12-10-1.9.2-blender-37147756",
+   "bytes": 37147756,
+   "files": [
+    "data_ecosystems.png",
+    "data_elevation.png",
+    "data_landcover.png",
+    "data_rain_summer.png",
+    "data_rain_summer_ssp126.png",
+    "data_rain_summer_ssp585.png",
+    "data_rain_year.png",
+    "data_rain_year_ssp126.png",
+    "data_rain_year_ssp585.png",
+    "data_temperature.png",
+    "data_temperature_ssp126.png",
+    "data_temperature_ssp585.png",
+    "layer_context.png",
+    "layer_ecosystems.png",
+    "layer_fade.png",
+    "layer_grid.png",
+    "layer_hydrology.png",
+    "layer_landscape.png",
+    "layer_precipitation_1981-2010.png",
+    "layer_precipitation_2041-2070.png",
+    "layer_precipitation_2041-2070_ssp126.png",
+    "layer_precipitation_2041-2070_ssp585.png",
+    "layer_precipitation_2071-2100.png",
+    "layer_precipitation_2071-2100_ssp126.png",
+    "layer_precipitation_2071-2100_ssp585.png",
+    "layer_precipitation_summer_1981-2010.png",
+    "layer_precipitation_summer_2041-2070.png",
+    "layer_precipitation_summer_2041-2070_ssp126.png",
+    "layer_precipitation_summer_2041-2070_ssp585.png",
+    "layer_precipitation_summer_2071-2100.png",
+    "layer_precipitation_summer_2071-2100_ssp126.png",
+    "layer_precipitation_summer_2071-2100_ssp585.png",
+    "layer_sides.png",
+    "layer_temperature_1981-2010.png",
+    "layer_temperature_2041-2070.png",
+    "layer_temperature_2041-2070_ssp126.png",
+    "layer_temperature_2041-2070_ssp585.png",
+    "layer_temperature_2071-2100.png",
+    "layer_temperature_2071-2100_ssp126.png",
+    "layer_temperature_2071-2100_ssp585.png",
+    "layer_terrain.png",
+    "layer_vegetation.png",
+    "region.json",
+    "species.json"
    ]
   }
  ]

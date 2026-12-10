@@ -1,8 +1,8 @@
 {
  "format": "transitions-atlas-region",
  "version": 1,
- "generator": "make_regions 1.9",
- "generated": "2026-12-09",
+ "generator": "make_regions 1.9.2",
+ "generated": "2026-12-10",
  "id": "almeria",
  "name": "Almería and Tabernas, Spain",
  "student": "",
@@ -196,6 +196,12 @@
    "file": "data_landcover.png",
    "elevation_scale": 10,
    "channels": "R = class index, G = valley floor or water (0/1), B = elevation / elevation_scale"
+  },
+  "elevation": {
+   "file": "data_elevation.png",
+   "scale": 0.1,
+   "offset": -1000.0,
+   "channels": "R × 256 + G = (elevation − offset) / scale"
   }
  },
  "temperature_scale": {
@@ -400,7 +406,7 @@
   },
   {
    "index": 5,
-   "name": "Heath and scrub",
+   "name": "Moors and heathland",
    "color": [
     150,
     160,
@@ -420,7 +426,7 @@
   },
   {
    "index": 7,
-   "name": "Bare rock and sparse vegetation",
+   "name": "Bare rock",
    "color": [
     190,
     186,
@@ -440,7 +446,7 @@
   },
   {
    "index": 9,
-   "name": "Inland wetland",
+   "name": "Inland marsh",
    "color": [
     120,
     160,
@@ -450,7 +456,7 @@
   },
   {
    "index": 10,
-   "name": "Coastal wetland",
+   "name": "Salt marsh",
    "color": [
     160,
     190,
@@ -547,6 +553,116 @@
     76
    ],
    "share": 11.6
+  },
+  {
+   "index": 20,
+   "name": "Peat bog",
+   "color": [
+    150,
+    128,
+    140
+   ],
+   "share": 0.0
+  },
+  {
+   "index": 21,
+   "name": "Coastal lagoon",
+   "color": [
+    120,
+    180,
+    200
+   ],
+   "share": 0.0
+  },
+  {
+   "index": 22,
+   "name": "Estuary",
+   "color": [
+    90,
+    160,
+    205
+   ],
+   "share": 0.0
+  },
+  {
+   "index": 23,
+   "name": "Rice field",
+   "color": [
+    190,
+    214,
+    150
+   ],
+   "share": 0.0
+  },
+  {
+   "index": 24,
+   "name": "Beach, dune and sand",
+   "color": [
+    236,
+    222,
+    180
+   ],
+   "share": 0.0
+  },
+  {
+   "index": 25,
+   "name": "Salt works",
+   "color": [
+    226,
+    200,
+    214
+   ],
+   "share": 0.0
+  },
+  {
+   "index": 26,
+   "name": "Intertidal flat",
+   "color": [
+    196,
+    190,
+    170
+   ],
+   "share": 0.0
+  },
+  {
+   "index": 27,
+   "name": "Transitional woodland-shrub",
+   "color": [
+    122,
+    152,
+    96
+   ],
+   "share": 0.0
+  },
+  {
+   "index": 28,
+   "name": "Agro-forestry (montado, dehesa)",
+   "color": [
+    170,
+    176,
+    100
+   ],
+   "share": 0.0
+  },
+  {
+   "index": 29,
+   "name": "Sparsely vegetated",
+   "color": [
+    206,
+    200,
+    178
+   ],
+   "share": 0.0
+  },
+  {
+   "index": 30,
+   "name": "Burnt area",
+   "color": [
+    120,
+    100,
+    92
+   ],
+   "share": 0.0
   }
  ],
  "ecosystem_classes": [
@@ -580,18 +696,18 @@
     70,
     18
    ],
-   "share": 4.7,
+   "share": 4.6,
    "index": 2
   },
   {
    "code": "TF1.2",
-   "name": "Subtropical-temperate forested wetlands (floodplain forest)",
+   "name": "Subtropical/temperate forested wetlands",
    "color": [
     63,
     176,
     165
    ],
-   "share": 0.3,
+   "share": 0.4,
    "index": 3
   },
   {
@@ -602,19 +718,30 @@
     110,
     140
    ],
-   "share": 7.9,
+   "share": 0.5,
    "index": 4
   },
   {
+   "code": "T3.2",
+   "name": "Seasonally dry temperate heath and shrublands",
+   "color": [
+    150,
+    130,
+    50
+   ],
+   "share": 29.7,
+   "index": 5
+  },
+  {
    "code": "T3.4",
-   "name": "Rocky pavements, lava flows and screes",
+   "name": "Young rocky pavements, lava flows and screes",
    "color": [
     178,
     166,
     152
    ],
-   "share": 5.0,
-   "index": 5
+   "share": 1.4,
+   "index": 6
   },
   {
    "code": "TF1.3",
@@ -625,7 +752,7 @@
     170
    ],
    "share": 0.1,
-   "index": 6
+   "index": 7
   },
   {
    "code": "T7.5",
@@ -635,8 +762,8 @@
     192,
     150
    ],
-   "share": 43.2,
-   "index": 7
+   "share": 24.6,
+   "index": 8
   },
   {
    "code": "T7.1",
@@ -647,7 +774,7 @@
     120
    ],
    "share": 1.2,
-   "index": 8
+   "index": 9
   },
   {
    "code": "T7.4",
@@ -658,7 +785,7 @@
     118
    ],
    "share": 6.7,
-   "index": 9
+   "index": 10
   },
   {
    "code": "F1.7",
@@ -669,7 +796,7 @@
     196
    ],
    "share": 0.0,
-   "index": 10
+   "index": 11
   },
   {
    "code": "F2.1",
@@ -680,7 +807,7 @@
     232
    ],
    "share": 24.2,
-   "index": 11
+   "index": 12
   },
   {
    "code": "F2.2",
@@ -691,24 +818,21 @@
     246
    ],
    "share": 0.0,
-   "index": 12
+   "index": 13
   }
  ],
  "sources": {
   "terrain_data": "GEDTM30 v1.2 bare-earth terrain model, 30 m (OpenLandMap / OpenGeoHub)",
   "vegetation": "ESA WorldCover 2021, 10 m, resampled to 100 m (forest types are not distinguished)",
-  "hydrology": "Drainage lines modelled from the terrain model (catchments larger than 12 km²). Lakes and sea: land cover.",
+  "hydrology": "Rivers and canals: OpenStreetMap contributors (ODbL). Lakes and sea: land cover. Valley floors: terrain within 1.2 km of a river and less than 3 m above it.",
   "temperature": "CHELSA V2.1 climatologies (Karger et al.), about 1 km. 1981–2010 observed; 2041–2070 and 2071–2100 SSP3-7.0, mean of 5 CMIP6 models (GFDL-ESM4, IPSL-CM6A-LR, MPI-ESM1-2-HR, MRI-ESM2-0, UKESM1-0-LL). The same models also give SSP1-2.6 and SSP5-8.5, chosen in the tool.",
+  "towns": "Towns over 20,000 people and every seat of a district or higher: OpenStreetMap contributors (ODbL); people as tagged there, seat of government from the capital tag.",
   "precipitation": "CHELSA V2.1 climatologies (Karger et al.), about 1 km. 1981–2010 observed; 2041–2070 and 2071–2100 SSP3-7.0, mean of 5 CMIP6 models (GFDL-ESM4, IPSL-CM6A-LR, MPI-ESM1-2-HR, MRI-ESM2-0, UKESM1-0-LL). The same models also give SSP1-2.6 and SSP5-8.5, chosen in the tool.",
   "terrain": "Blender render (Cycles, orthographic) of GEDTM30 v1.2 bare-earth terrain model, 30 m (OpenLandMap / OpenGeoHub).",
   "readout": "Values under the element: CHELSA V2.1, for the scenario chosen in the tool; land cover and elevation from the layers above.",
-  "ecosystems": "IUCN Global Ecosystem Typology functional groups, assigned by rule from land cover, mean temperature, valley floors and rivers. Assigned, not mapped: check them against the ground.",
-  "landscape": "Blender render of the land cover (ESA WorldCover 2021) on the terrain.",
-  "context": "Blender render of the surrounding terrain (the same clay and light as the excerpt)."
+  "ecosystems": "IUCN Global Ecosystem Typology functional groups (v2.1), assigned by rule from land cover, temperature and rainfall, valley floors, rivers and the coast. Assigned, not mapped: check them against the ground."
  },
- "warnings": [
-  "Rivers from OpenStreetMap not available, drainage lines are modelled from the terrain instead."
- ],
+ "warnings": [],
  "geometry": {
   "image": [
    2000,
@@ -729,6 +853,41 @@
   "look": "continuous",
   "heights": "aa51ac16d9c79ea15f39c64711de32f8"
  },
+ "towns": [
+  {
+   "name": "Almería",
+   "pop": 171396,
+   "seat": true,
+   "capital": "6",
+   "u": 798.0,
+   "v": 536.8,
+   "elev": 31,
+   "hidden": false,
+   "wikidata": "Q112795541"
+  },
+  {
+   "name": "Roquetas de Mar",
+   "pop": 52060,
+   "seat": false,
+   "capital": "8",
+   "u": 559.9,
+   "v": 548.7,
+   "elev": 10,
+   "hidden": false,
+   "wikidata": "Q499184"
+  },
+  {
+   "name": "El Ejido",
+   "pop": 45922,
+   "seat": false,
+   "capital": "8",
+   "u": 326.8,
+   "v": 489.2,
+   "elev": 81,
+   "hidden": false,
+   "wikidata": "Q493933"
+  }
+ ],
  "outline": [],
  "block_outline": [
   [
