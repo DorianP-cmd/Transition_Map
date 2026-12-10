@@ -929,4 +929,5 @@ body.map-tool .stage>.kinds{display:none}
   .stage>.tools>*{pointer-events:auto}
   .stage>.tools .btn:not(.on){background:rgba(255,255,255,.7)}
   .stage>.tools .btn:not(.on):hover{background:rgba(255,255,255,.92)}
+  .canvasWrap>.msg{top:52px}   /* under the ribbon, not behind it */
 }
