@@ -890,3 +890,11 @@ header .ctx .pill{flex:none}
   header .tslider{flex:0 1 520px;width:auto;min-width:150px}
 }
 .stage>.kinds .kinds-h{font-size:10.5px;color:var(--ink3);text-align:right;padding:1px 2px 0;letter-spacing:.02em}
+/* size and zoom: plain text on the block, the choice in bold */
+.viewctl:not(#_){background:rgba(255,255,255,.78);border:0;box-shadow:none;padding:2px 6px;border-radius:6px;gap:2px;color:var(--ink3)}
+.viewctl .vlabel:not(#_){color:var(--ink3);margin:0 2px 0 8px;font-size:11px}
+.viewctl .vlabel:first-child:not(#_){margin-left:2px}
+.viewctl .seg:not(#_){background:none;border:0;box-shadow:none;padding:0;gap:0}
+.viewctl .seg button:not(#_){background:none;border:0;box-shadow:none;color:var(--ink3);padding:2px 5px;min-width:0;font-weight:400;border-radius:4px}
+.viewctl .seg button:not(#_):hover{color:var(--ink);background:rgba(0,0,0,.05)}
+.viewctl .seg button.on:not(#_){background:none;color:var(--ink);font-weight:700;box-shadow:none;outline:none}
