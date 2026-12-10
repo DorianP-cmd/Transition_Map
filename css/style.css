@@ -960,3 +960,6 @@ body.map-tool .stage>.kinds{display:none}
 .legend .lrow .grp{position:absolute;left:0;top:5px}
 .lg{padding:2px 6px}
 .rgrid{column-gap:6px}.rgrid .rh{font-size:9.5px}
+/* the element buttons see-through like the tool ribbon */
+.stage>.kinds .chip,.stage>.kinds .chip:not(.on){background:rgba(255,255,255,.7)}
+.stage>.kinds .chip:hover{background:rgba(255,255,255,.92)}
