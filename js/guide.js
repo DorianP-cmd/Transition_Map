@@ -23,17 +23,18 @@ const GUIDE = [
     p: ["The field report lists everything you have made as tables you can edit, and shows what is still missing: a reason, a source, a state. It ends with a box for your own notes and commentary, prints with the block and the exploded view, and Save keeps the whole report as a file."] }
 ];
 let gdAt = 0;
+const gdSrc = src => src + (window.ATLAS_V ? "?v=" + window.ATLAS_V : "");   // a new picture is fetched again after an update
 function guidePage(i) {
   gdAt = Math.max(0, Math.min(GUIDE.length - 1, i));
   const g = GUIDE[gdAt], last = gdAt === GUIDE.length - 1;
-  $("#gdPage").innerHTML = `<div class="gd-pic ${g.wide ? "wide" : ""}"><img src="${g.img}" alt=""></div>
+  $("#gdPage").innerHTML = `<div class="gd-pic ${g.wide ? "wide" : ""}"><img src="${gdSrc(g.img)}" alt=""></div>
     <div class="gd-text"><h2>${esc(g.t)}</h2>${g.p.map(x => `<p>${esc(x)}</p>`).join("")}</div>`;
   $("#gdCount").textContent = `${gdAt + 1} / ${GUIDE.length}`;
   $("#gdDots").innerHTML = GUIDE.map((_, k) => `<button class="${k === gdAt ? "on" : ""}" data-k="${k}" aria-label="Page ${k + 1}"></button>`).join("");
   $$("#gdDots button").forEach(b => b.onclick = () => guidePage(+b.dataset.k));
   $("#gdPrev").disabled = gdAt === 0;
   $("#gdNext").textContent = last ? (R ? "Close" : "Open the demo") : "Next";
-  GUIDE.slice(gdAt + 1, gdAt + 2).forEach(n => { const im = new Image(); im.src = n.img; });     // the next picture, ready in time
+  GUIDE.slice(gdAt + 1, gdAt + 2).forEach(n => { const im = new Image(); im.src = gdSrc(n.img); });     // the next picture, ready in time
 }
 function openGuide(i) {
   $("#guide").classList.remove("hidden");

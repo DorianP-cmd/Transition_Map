@@ -959,3 +959,4 @@ body.map-tool .stage>.kinds{display:none}
 .lrow{position:relative;padding-left:66px}
 .legend .lrow .grp{position:absolute;left:0;top:5px}
 .lg{padding:2px 6px}
+.rgrid{column-gap:6px}.rgrid .rh{font-size:9.5px}
