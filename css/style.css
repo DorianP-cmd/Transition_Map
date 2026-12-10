@@ -931,3 +931,8 @@ body.map-tool .stage>.kinds{display:none}
   .stage>.tools .btn:not(.on):hover{background:rgba(255,255,255,.92)}
   .canvasWrap>.msg{top:52px}   /* under the ribbon, not behind it */
 }
+/* guide pages with a wide picture: the text keeps its height and the picture takes what is left, so they never overlap */
+.gd-page:has(.gd-pic.wide){display:flex;flex-direction:column;align-items:stretch;overflow:hidden}
+.gd-pic.wide{flex:1 1 auto;min-height:120px;align-items:center}
+.gd-pic.wide img{max-height:100%;height:100%;width:auto;max-width:100%;object-fit:contain}
+.gd-pic.wide + .gd-text{flex:none}
