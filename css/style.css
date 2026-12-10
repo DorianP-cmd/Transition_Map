@@ -898,3 +898,7 @@ header .ctx .pill{flex:none}
 .viewctl .seg button:not(#_){background:none;border:0;box-shadow:none;color:var(--ink3);padding:2px 5px;min-width:0;font-weight:400;border-radius:4px}
 .viewctl .seg button:not(#_):hover{color:var(--ink);background:rgba(0,0,0,.05)}
 .viewctl .seg button.on:not(#_){background:none;color:var(--ink);font-weight:700;box-shadow:none;outline:none}
+header .tslider{padding-top:12px}
+header .ts-labels{margin-top:11px;height:16px}
+header .ts-labels button{padding:0 4px;line-height:16px}
+@media (min-width:981px){header{padding-top:4px;padding-bottom:4px}}
