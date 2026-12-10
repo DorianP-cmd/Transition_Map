@@ -675,9 +675,10 @@ function drawSea(full) {
     total++; const k = L[i * 4]; cnt[k] = (cnt[k] || 0) + 1;
     const px = i % W, py = (i - px) / W, edge = (px > 0 && m[i - 1] !== 1) || (px < W - 1 && m[i + 1] !== 1) || (py > 0 && m[i - W] !== 1) || (py < H - 1 && m[i + W] !== 1);
     const o = i * 4;
-    if (edge) { p[o] = 20; p[o + 1] = 78; p[o + 2] = 140; p[o + 3] = 220; }
-    else if ((px + py) % 8 < 2) { p[o] = 23; p[o + 1] = 79; p[o + 2] = 138; p[o + 3] = 150; }
-    else { p[o] = 127; p[o + 1] = 184; p[o + 2] = 234; p[o + 3] = 125; }
+    // red: a solid edge, dashed diagonal hatching inside and a faint tint, so the land cover stays readable under it
+    if (edge) { p[o] = 196; p[o + 1] = 32; p[o + 2] = 32; p[o + 3] = 235; }
+    else if ((px + py) % 9 < 2 && (px - py + 9000) % 14 < 9) { p[o] = 206; p[o + 1] = 36; p[o + 2] = 36; p[o + 3] = 215; }
+    else { p[o] = 220; p[o + 1] = 60; p[o + 2] = 50; p[o + 3] = 34; }
   }
   x.putImageData(d, 0, 0);
   im.setAttribute("href", c.toDataURL());
@@ -692,7 +693,7 @@ function seaCardHTML(full) {
   const top = rows.slice(0, 5), rest = rows.slice(5).reduce((s, r) => s + r[1], 0);
   const km = n => area ? fmtKm2(n * area).toLocaleString("en-GB") + " km²" : plural(n, "cell");
   const stat = seaMask.total
-    ? `<div class="sea-stat"><span><b>About ${km(seaMask.total)}</b> of land below, open to the sea</span>
+    ? `<div class="sea-stat"><i class="sea-sw" aria-hidden="true"></i><span><b>About ${km(seaMask.total)}</b> of land below, open to the sea</span>
         <button class="lx sea-more ${seaOpen ? "on" : ""}" aria-expanded="${seaOpen}" title="${seaOpen ? "Hide" : "Show"} which land">${CHEV}</button></div>
        <div class="sea-cls ${seaOpen ? "" : "hidden"}">${top.map(([nm, n]) => `<span>${esc(nm)}</span><span>${km(n)}</span>`).join("")}${rest ? `<span>Other</span><span>${km(rest)}</span>` : ""}</div>`
     : `<div class="sea-stat"><span>No land below this level is open to the sea.</span></div>`;

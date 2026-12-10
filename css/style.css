@@ -916,3 +916,4 @@ header .ts-labels button{padding:0 4px;line-height:16px}
 .dr-card .lx svg{transition:transform .15s}
 .dr-card .lx.on svg{transform:rotate(180deg)}
 .sea-cls{margin:4px 0 2px}
+.sea-sw{flex:none;width:14px;height:11px;margin-top:3px;border:1.5px solid #c42020;border-radius:2px;background:repeating-linear-gradient(135deg,rgba(206,36,36,.85) 0 1.5px,rgba(220,60,50,.12) 1.5px 4.5px)}
