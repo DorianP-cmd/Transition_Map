@@ -612,12 +612,13 @@ function isoCardHTML(data) {
   const note = [climb != null ? `The line ${climb >= 0 ? "climbs" : "drops"} about ${Math.abs(climb).toLocaleString("en-GB")} m by ${PER[2]}.` : "",
     km(0) != null ? `Land colder than ${isoLevel} °C: about ${km(0)} → ${km(2)} km².` : ""].filter(Boolean).join(" ");
   const keep = document.activeElement && document.activeElement.id === "isoVal";
-  card.innerHTML = `<div class="h">Isotherm <input id="isoVal" type="number" step="1" min="-20" max="30" value="${isoLevel}" aria-label="Temperature of the line"><span class="u">°C</span><span class="sub">yearly mean</span></div>
+  card.innerHTML = `<div class="h mv" title="Drag to move">Isotherm <input id="isoVal" type="number" step="1" min="-20" max="30" value="${isoLevel}" aria-label="Temperature of the line"><span class="u">°C</span><span class="sub">yearly mean</span></div>
     ${lines}<div class="sub" style="margin-top:7px">Height: the middle of the line. ${esc(SCN)}. ${note}</div>`;
   const inp = $("#isoVal");
   inp.onchange = () => { const v = Math.round(parseFloat(inp.value)); if (isFinite(v)) { isoLevel = Math.max(-20, Math.min(30, v)); drawIso(); } };
   inp.onkeydown = ev => { if (ev.key === "Enter") inp.blur(); };
   if (keep) inp.focus();
+  movable(card);
 }
 
 /* ================= SEA LEVEL =================
@@ -683,40 +684,53 @@ function drawSea(full) {
   seaMask = { id: R.id, level: seaLevel, total, cnt };
   seaCardHTML(full);
 }
+let seaOpen = false, seaInfo = false;   // the list by land cover and the note, opened by hand
+const CHEV = `<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function seaCardHTML(full) {
-  const card = $("#seaCard"), area = pxArea(), y = m => 214 - m * 92, X = 34;
+  const card = $("#seaCard"), area = pxArea(), y = m => 176 - m * 78, X = 36;
   const rows = Object.entries(seaMask.cnt).map(([k, n]) => [R.landcoverClasses[+k] || "Other", n]).sort((a, b) => b[1] - a[1]);
   const top = rows.slice(0, 5), rest = rows.slice(5).reduce((s, r) => s + r[1], 0);
   const km = n => area ? fmtKm2(n * area).toLocaleString("en-GB") + " km²" : plural(n, "cell");
-  const stat = seaMask.total ? `<div class="sea-stat"><b>About ${km(seaMask.total)}</b> of land lies below this level and is open to the sea:</div>
-      <div class="sea-cls">${top.map(([nm, n]) => `<span>${esc(nm)}</span><span>${km(n)}</span>`).join("")}${rest ? `<span>Other</span><span>${km(rest)}</span>` : ""}</div>`
-    : `<div class="sea-stat">No land below this level is open to the sea.</div>`;
+  const stat = seaMask.total
+    ? `<div class="sea-stat"><span><b>About ${km(seaMask.total)}</b> of land below, open to the sea</span>
+        <button class="lx sea-more ${seaOpen ? "on" : ""}" aria-expanded="${seaOpen}" title="${seaOpen ? "Hide" : "Show"} which land">${CHEV}</button></div>
+       <div class="sea-cls ${seaOpen ? "" : "hidden"}">${top.map(([nm, n]) => `<span>${esc(nm)}</span><span>${km(n)}</span>`).join("")}${rest ? `<span>Other</span><span>${km(rest)}</span>` : ""}</div>`
+    : `<div class="sea-stat"><span>No land below this level is open to the sea.</span></div>`;
+  const wireStat = () => {
+    const b = card.querySelector(".sea-more");
+    if (b) b.onclick = () => { seaOpen = !seaOpen; card.querySelector(".sea-cls").classList.toggle("hidden", !seaOpen); b.classList.toggle("on", seaOpen); b.setAttribute("aria-expanded", seaOpen); b.title = (seaOpen ? "Hide" : "Show") + " which land"; };
+  };
   if (!full && $("#seaGauge")) {                                      // while dragging: only the numbers change
-    $("#seaVal").textContent = "+" + seaLevel.toFixed(2) + " m"; $("#seaStat").innerHTML = stat;
+    $("#seaVal").textContent = "+" + seaLevel.toFixed(2) + " m"; $("#seaStat").innerHTML = stat; wireStat();
     const k = $("#seaKnob"), fill = $("#seaFill"); k.setAttribute("cy", y(seaLevel)); fill.setAttribute("y", y(seaLevel)); fill.setAttribute("height", y(0) - y(seaLevel) + 4);
     return;
   }
-  let g = `<svg id="seaGauge" width="250" height="244" viewBox="0 0 250 244" font-family="Inter,Arial" font-size="10.5" role="slider" tabindex="0" aria-label="Sea level rise" aria-valuemin="0" aria-valuemax="${SEA_MAX}" aria-valuenow="${seaLevel}">
-    <rect x="${X - 9}" y="${y(SEA_MAX) - 4}" width="18" height="${y(0) - y(SEA_MAX) + 8}" rx="9" fill="#eef2f6" stroke="#c9d3dd"/>
-    <rect id="seaFill" x="${X - 9}" y="${y(seaLevel)}" width="18" height="${y(0) - y(seaLevel) + 4}" rx="9" fill="#2f78bf" fill-opacity=".85"/>`;
-  [0, 0.5, 1, 1.5, 2].forEach(m => { g += `<line x1="${X - 16}" x2="${X - 11}" y1="${y(m)}" y2="${y(m)}" stroke="#999"/><text x="${X - 19}" y="${y(m) + 3.5}" text-anchor="end" fill="#8c8c8c">${m}</text>`; });
-  g += `<text x="${X + 31}" y="114" fill="#8c8c8c" font-size="10">IPCC AR6 · median by 2100</text>`;
+  let g = `<svg id="seaGauge" width="214" height="196" viewBox="0 0 214 196" font-family="Inter,Arial" font-size="10" role="slider" tabindex="0" aria-label="Sea level rise" aria-valuemin="0" aria-valuemax="${SEA_MAX}" aria-valuenow="${seaLevel}">
+    <rect x="${X - 8}" y="${y(SEA_MAX) - 4}" width="16" height="${y(0) - y(SEA_MAX) + 8}" rx="8" fill="#eef2f6" stroke="#c9d3dd"/>
+    <rect id="seaFill" x="${X - 8}" y="${y(seaLevel)}" width="16" height="${y(0) - y(seaLevel) + 4}" rx="8" fill="#2f78bf" fill-opacity=".85"/>`;
+  [0, 0.5, 1, 1.5, 2].forEach(m => { g += `<line x1="${X - 14}" x2="${X - 10}" y1="${y(m)}" y2="${y(m)}" stroke="#999"/><text x="${X - 17}" y="${y(m) + 3.5}" text-anchor="end" fill="#8c8c8c">${m}</text>`; });
+  g += `<text x="${X + 28}" y="88" fill="#8c8c8c" font-size="9.5">IPCC AR6 · median by 2100</text>`;
   SEA_MARKS.slice().reverse().forEach((s, i) => {
-    const ty = 132 + i * 19;
-    g += `<line x1="${X - 9}" x2="${X + 9}" y1="${y(s.m)}" y2="${y(s.m)}" stroke="#7d8a97" stroke-width="1.4"/>
-      <path d="M${X + 11},${y(s.m)} L${X + 22},${ty} L${X + 28},${ty}" fill="none" stroke="#9aa7b4"/>
-      <text class="sea-mk" data-m="${s.m}" x="${X + 31}" y="${ty + 3.5}" fill="#333"><tspan font-weight="700">${s.m.toFixed(2)} m</tspan>  ${s.scn}</text>`;
+    const ty = 104 + i * 17;
+    g += `<line x1="${X - 8}" x2="${X + 8}" y1="${y(s.m)}" y2="${y(s.m)}" stroke="#7d8a97" stroke-width="1.4"/>
+      <path d="M${X + 10},${y(s.m)} L${X + 20},${ty} L${X + 25},${ty}" fill="none" stroke="#9aa7b4"/>
+      <text class="sea-mk" data-m="${s.m}" x="${X + 28}" y="${ty + 3.5}" fill="#333"><tspan font-weight="700">${s.m.toFixed(2)} m</tspan>  ${s.scn}</text>`;
   });
-  g += `<path d="M${X + 11},${y(2)} L${X + 28},${y(2)}" stroke="#9aa7b4"/>
-    <text class="sea-mk" data-m="2" x="${X + 31}" y="${y(2) - 2}" fill="#333" font-weight="700">2 m</text><text x="${X + 31}" y="${y(2) + 11}" fill="#8c8c8c" font-size="10">can't be ruled out by 2100</text><text x="${X + 31}" y="${y(2) + 23}" fill="#8c8c8c" font-size="10">(low confidence)</text>
-    <text x="${X}" y="${y(0) + 22}" text-anchor="middle" fill="#8c8c8c" font-size="10">1995–2014</text>
-    <circle id="seaKnob" cx="${X}" cy="${y(seaLevel)}" r="9" fill="#fff" stroke="#161616" stroke-width="1.6"/></svg>`;
-  card.innerHTML = `<div class="h">Sea level <span class="sea-val" id="seaVal">+${seaLevel.toFixed(2)} m</span></div>${g}<div id="seaStat">${stat}</div>
-    <div class="sub">Global mean rise from 1995–2014 (IPCC AR6). A rough sketch: no dikes, no sinking ground, no storm surge. On flat land the terrain model itself can be off by a metre or more.</div>`;
+  g += `<path d="M${X + 10},${y(2)} L${X + 25},${y(2)}" stroke="#9aa7b4"/>
+    <text class="sea-mk" data-m="2" x="${X + 28}" y="${y(2) + 3.5}" fill="#333" font-weight="700">2 m</text><text x="${X + 28}" y="${y(2) + 15}" fill="#8c8c8c" font-size="9.5">can't be ruled out by 2100</text><text x="${X + 28}" y="${y(2) + 26}" fill="#8c8c8c" font-size="9.5">(low confidence)</text>
+    <text x="${X}" y="${y(0) + 17}" text-anchor="middle" fill="#8c8c8c" font-size="9.5">1995–2014</text>
+    <circle id="seaKnob" cx="${X}" cy="${y(seaLevel)}" r="8" fill="#fff" stroke="#161616" stroke-width="1.6"/></svg>`;
+  card.innerHTML = `<div class="h mv" title="Drag to move">Sea level <button class="dr-i ${seaInfo ? "on" : ""}" aria-expanded="${seaInfo}" title="About this estimate">i</button><span class="sea-val" id="seaVal">+${seaLevel.toFixed(2)} m</span></div>
+    <div class="sub dr-note ${seaInfo ? "" : "hidden"}">Global mean rise from 1995–2014 (IPCC AR6). A rough sketch: no dikes, no sinking ground, no storm surge. On flat land the terrain model itself can be off by a metre or more.</div>
+    ${g}<div id="seaStat">${stat}</div>`;
+  wireStat();
+  const ib = card.querySelector(".dr-i");
+  ib.onclick = () => { seaInfo = !seaInfo; card.querySelector(".dr-note").classList.toggle("hidden", !seaInfo); ib.classList.toggle("on", seaInfo); ib.setAttribute("aria-expanded", seaInfo); };
+  movable(card);
   const gauge = $("#seaGauge");
   const setFrom = ev => {
-    const r = gauge.getBoundingClientRect(), yy = (ev.clientY - r.top) * 244 / r.height;
-    seaLevel = Math.max(0, Math.min(SEA_MAX, Math.round((214 - yy) / 92 * 20) / 20));
+    const r = gauge.getBoundingClientRect(), yy = (ev.clientY - r.top) * 196 / r.height;
+    seaLevel = Math.max(0, Math.min(SEA_MAX, Math.round((176 - yy) / 78 * 20) / 20));
     if (!seaRaf) seaRaf = requestAnimationFrame(() => { seaRaf = 0; drawSea(false); });
   };
   gauge.addEventListener("pointerdown", ev => {
@@ -729,6 +743,29 @@ function seaCardHTML(full) {
   gauge.addEventListener("keydown", ev => {
     const d = ev.key === "ArrowUp" ? 0.05 : ev.key === "ArrowDown" ? -0.05 : 0;
     if (d) { ev.preventDefault(); seaLevel = Math.max(0, Math.min(SEA_MAX, Math.round((seaLevel + d) * 20) / 20)); drawSea(false); }
+  });
+}
+
+/* A card on the block can be moved by its title, so it never has to cover what one wants to see. It stays inside the
+   drawing area and keeps its place while the tool is switched off and on. */
+function movable(card) {
+  if (card.dataset.mv) return;
+  card.dataset.mv = "1";
+  card.addEventListener("pointerdown", ev => {
+    const h = ev.target.closest(".mv");
+    if (!h || ev.target.closest("button, input, select, a") || ev.button !== 0) return;
+    ev.preventDefault();
+    const wrap = card.parentNode.getBoundingClientRect(), r0 = card.getBoundingClientRect(), x0 = ev.clientX, y0 = ev.clientY;
+    card.style.right = "auto"; card.style.bottom = "auto";
+    card.style.left = (r0.left - wrap.left) + "px"; card.style.top = (r0.top - wrap.top) + "px";
+    card.classList.add("moving");
+    const mv = m => {
+      const w = card.offsetWidth, hh = card.offsetHeight;
+      card.style.left = Math.max(4, Math.min(wrap.width - w - 4, r0.left - wrap.left + m.clientX - x0)) + "px";
+      card.style.top = Math.max(4, Math.min(wrap.height - Math.min(hh, 60), r0.top - wrap.top + m.clientY - y0)) + "px";
+    };
+    const up = () => { document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); card.classList.remove("moving"); };
+    document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up);
   });
 }
 
