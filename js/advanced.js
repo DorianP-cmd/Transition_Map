@@ -29,7 +29,7 @@ function wireMode() {
 }
 /* A new region: nothing of the last one is kept. */
 function resetAdvanced() {
-  VALX = {}; isoCache = {}; isoDrawn = null; seaPrep = null; seaMask = null; builtFor = null;
+  VALX = {}; isoCache = {}; isoDrawn = null; seaPrep = null; seaMask = null; builtFor = null; builtURL = "";
   cmpOn = isoOn = seaOn = loopView = false; loopFocus = null; cmp = null; isoLevel = null;
   ["#cmpUI", "#isoCard", "#seaCard"].forEach(s => { const el = $(s); if (el) { el.classList.add("hidden"); el.innerHTML = ""; } });
 }
@@ -742,20 +742,21 @@ const townRadius = t => 2.6 + Math.sqrt(Math.max(t.pop || 0, 4000) / 1000) * 0.7
 const townsShown = () => (R && R.towns || []).filter(t => t.pop >= TOWNS.min || (TOWNS.seats && t.seat));
 const SEAT_NAMES = { "2": "National capital", "yes": "Capital", "3": "Seat of a region", "4": "Seat of a state or region", "5": "Seat of a region", "6": "Seat of a district" };
 const townRole = t => t.role || (t.seat ? SEAT_NAMES[String(t.capital || "")] || "Seat of government" : "");
-let builtFor = null;
+let builtFor = null, builtURL = "";
 function hasTowns() { return !!R && (!!(R.towns && R.towns.length) || (!!R.values.lc && R.landcoverClasses.some(n => /^Built/i.test(n)))); }
 function drawTowns() {
   const g = $("#gTowns"), bu = $("#L_built");
   if (!g) return;
   g.innerHTML = "";
-  if (bu && VAL.lc && builtFor !== R.id) {
-    builtFor = R.id;
+  if (bu && VAL.lc && builtFor !== VAL.lc) {
+    builtFor = VAL.lc;   // drawn again whenever the land-cover sheet is loaded anew
     const L = VAL.lc, W = L.width, H = L.height, ks = new Set(R.landcoverClasses.map((n, i) => /^Built/i.test(n) ? i : -1).filter(i => i >= 0));
     const c = document.createElement("canvas"); c.width = W; c.height = H;
     const x = c.getContext("2d"), d = x.createImageData(W, H), p = d.data;
     for (let i = 0; i < W * H; i++) if (L.data[i * 4 + 3] === 255 && ks.has(L.data[i * 4])) { p[i * 4] = 52; p[i * 4 + 1] = 52; p[i * 4 + 2] = 58; p[i * 4 + 3] = 205; }
-    x.putImageData(d, 0, 0); bu.setAttribute("href", c.toDataURL());
+    x.putImageData(d, 0, 0); builtURL = c.toDataURL();
   }
+  if (bu && builtFor === VAL.lc && builtURL && bu.getAttribute("href") !== builtURL) bu.setAttribute("href", builtURL);
   if (!layerOn("towns")) return;
   const list = townsShown().slice().sort((a, b) => b.pop - a.pop);
   const boxes = list.map(t => { const r = (townRadius(t) + (t.seat ? 3 : 0)) * U; return [t.u - r, t.v - r, t.u + r, t.v + r]; });

@@ -408,6 +408,7 @@ function openWorkspace(region) {
   /* one surface layer to start with: the IUCN ecosystems where the package has them, else the vegetation */
   SURFACE.forEach(k => LS[k].on = false); LS[hasLayer("efg") ? "efg" : "landcover"].on = true; LS.base.on = true; LS.base.mode = "clay"; LS.towns.on = false;
   resetAdvanced();
+  for (const k in VAL) delete VAL[k];   // the values of the region shown before must not be read while this one loads
 
   document.title = "Transitions · " + R.name;
   $("#regionName").textContent = R.name;
