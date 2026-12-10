@@ -406,7 +406,12 @@ function openWorkspace(region) {
   $("#canvas").classList.remove("hidden"); $("#canvasEx").classList.add("hidden"); $("#tools").classList.remove("off"); $(".legendWrap").classList.remove("off"); $("#viewCtl").classList.remove("hidden");
   gbif.state = "idle"; gbif.items = []; gbif.live = false; gbif.err = "";
   /* one surface layer to start with: the IUCN ecosystems where the package has them, else the vegetation */
-  SURFACE.forEach(k => LS[k].on = false); LS[hasLayer("efg") ? "efg" : "landcover"].on = true; LS.base.on = true; LS.base.mode = "clay"; LS.towns.on = false;
+  /* a region opens on the landscape render; the map layers that colour the block are one click away (Clay brings the
+     ecosystems back). A package without that render starts on the clay with the ecosystems, as before. */
+  SURFACE.forEach(k => LS[k].on = false); LS.base.on = true; LS.towns.on = false;
+  const firstSurface = hasLayer("efg") ? "efg" : "landcover";
+  if (R.layers.landscape) { LS.base.mode = "landscape"; surfBeforeLandscape = [firstSurface]; }
+  else { LS.base.mode = "clay"; LS[firstSurface].on = true; surfBeforeLandscape = null; }
   resetAdvanced();
   for (const k in VAL) delete VAL[k];   // the values of the region shown before must not be read while this one loads
 

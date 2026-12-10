@@ -45,6 +45,7 @@ function advToolbar() {
   const sb = $("#btnSea"), ok = seaPossible();
   sb.classList.toggle("on", seaOn); sb.disabled = !ok;
   sb.title = ok ? "Sea level: the land below a rise you choose, open to the sea" : "Sea level: for blocks on the coast, built with the current region generator";
+  document.body.classList.toggle("map-tool", cmpOn || isoOn || seaOn);   // the element buttons step aside while these are on
 }
 
 /* ================= VALUE SHEETS OF EVERY SCENARIO =================
